@@ -20,6 +20,11 @@ ayuntamientos).
     y porcentajes truncados (CP-04/06/07), paquete **Formato 18.5** (CSV/ZIP/LEEME con
     hashes SHA-256, CP-11), conciliación interna, API pública v1 de solo lectura y
     backoffice de publicación. Estructura 18.5 **provisional** (ABIERTO-06).
+  - **Fase 4 completada (pendiente validación Gate 4):** portal público navegable —
+    portada por elección, resultados con filtros territoriales y URL compartible,
+    actas publicadas + "Tu Sección", visor de acta digitalizada, historial de cortes
+    con hashes, guía de lectura y descargas 18.5; modo claro/oscuro, marca `[SIMULADO]`
+    visible y cabeceras de seguridad (RD-074). Lee exclusivamente de `pub` (RD-065).
   - Ver `docs/DESVIACIONES_MYSQL.md` para la adaptación del DDL PostgreSQL a MySQL.
 
 El sistema cubre el ciclo completo del PREP: recepción y acopio de actas en CATD,
@@ -237,6 +242,39 @@ fuera del webroot) y `PREP_API_CACHE_TTL`.
 > votos y orden exacto) es **provisional** hasta conseguir el anexo completo del
 > RE y ratificarlo contra el formato oficial (CP-11). La nomenclatura de ZIP y
 > los campos núcleo siguen el LEEME del paquete de prueba.
+
+### Portal público (Fase 4 — Gate 4)
+
+Portal de resultados para ciudadanía, partidos y prensa. **Regla de oro: lee
+exclusivamente de `pub`** (snapshots congelados, agregados, cortes y archivos)
+más el catálogo de referencia y los objetos verificados de la API pública;
+nunca consulta `oltp` (RD-065/D-10) — lo que se muestra es exactamente lo
+publicado y sellado con hash.
+
+| Ruta | Contenido |
+|---|---|
+| `/portal` | Portada: elecciones activas, último corte, indicadores del resumen |
+| `/portal/elecciones/{clave}/resultados` | Resultados por cargo con filtros (`?corte=`, `?nivel=`, `?distrito=`, `?municipio=`); URL compartible; en diputaciones muestra distrito (MR) y entidad (MR+RP) por separado (CP-04) |
+| `/portal/elecciones/{clave}/actas` | Actas publicadas con búsqueda por clave; **"Tu Sección"**: búsqueda por casilla |
+| `/portal/elecciones/{clave}/actas/{claveActa}` | Detalle: snapshot congelado, hashes SHA-256 y visor de la acta digitalizada (API pública con verificación de hash) |
+| `/portal/elecciones/{clave}/cortes` | Historial versionado de cortes con fecha/hora y hash de paquete |
+| `/portal/guia` | Guía de lectura (reglas CONTABILIZADA=1, MR/RP, truncamiento), descargas 18.5 y verificación de hashes |
+
+Características transversales: modo claro/oscuro (preferencia del sistema +
+toggle), diseño móvil, accesibilidad básica WCAG (landmarks, skip-link,
+contraste, `caption`/`scope` en tablas), marca `[SIMULADO]` visible en todas
+las páginas cuando `PREP_SIMULADO=true` (RD-059), rate limiting (RD-073) y
+cabeceras de seguridad en todas las respuestas (RD-074).
+
+> **Pendientes Fase 5/6:** mapas (Leaflet/MapLibre) — requieren cartografía
+> oficial de distritos/municipios (los catálogos del repo son sintéticos);
+> CSP completa — requiere inventario de assets/hashes Vite-Flux; OpenAPI de la
+> API pública — pendiente de ratificar el contrato con difusores.
+>
+> **Nota de interfaz:** portal y backoffice se implementan con controladores +
+> Blade (mismo criterio que Fase 2/3, por riesgo de resolución de componentes
+> Livewire en el ambiente de desarrollo); la especificación contempla Livewire
+> para las vistas reactivas — se valorará su adopción incremental en Fase 5/6.
 
 ## Calidad y pruebas
 

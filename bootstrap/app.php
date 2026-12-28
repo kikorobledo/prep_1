@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\SecurityHeaders;
 use App\Modules\Identidad\Middleware\EnsureMfa;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -23,6 +24,9 @@ return Application::configure(basePath: dirname(__DIR__))
             // Exigencia de MFA para roles críticos (RD-054/RD-067).
             'mfa' => EnsureMfa::class,
         ]);
+
+        // Cabeceras de seguridad en todas las respuestas (RD-074).
+        $middleware->append(SecurityHeaders::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

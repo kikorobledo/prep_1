@@ -10,9 +10,31 @@ use App\Modules\Backoffice\Http\Controllers\ImagenController;
 use App\Modules\Backoffice\Http\Controllers\IncidenciaController;
 use App\Modules\Backoffice\Http\Controllers\PublicacionController;
 use App\Modules\Backoffice\Http\Controllers\ValidacionController;
+use App\Modules\Portal\Http\Controllers\ActasPortalController;
+use App\Modules\Portal\Http\Controllers\CortesPortalController;
+use App\Modules\Portal\Http\Controllers\GuiaController;
+use App\Modules\Portal\Http\Controllers\PortalController;
+use App\Modules\Portal\Http\Controllers\ResultadosController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
+
+// Portal público de resultados (Fase 4, Gate 4).
+// Lee exclusivamente de pub (PortalService) + objetos verificados de la API
+// pública (imágenes y descargas 18.5). Sin autenticación; rate limiting
+// (RD-073) y cabeceras de seguridad (RD-074).
+Route::prefix('portal')
+    ->name('portal.')
+    ->middleware('throttle:60,1')
+    ->group(function () {
+        Route::get('/', PortalController::class)->name('inicio');
+        Route::get('guia', GuiaController::class)->name('guia');
+
+        Route::get('elecciones/{clave}/resultados', ResultadosController::class)->name('resultados');
+        Route::get('elecciones/{clave}/actas', [ActasPortalController::class, 'index'])->name('actas.index');
+        Route::get('elecciones/{clave}/actas/{claveActa}', [ActasPortalController::class, 'show'])->name('actas.show');
+        Route::get('elecciones/{clave}/cortes', CortesPortalController::class)->name('cortes');
+    });
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::view('dashboard', 'dashboard')->name('dashboard');
