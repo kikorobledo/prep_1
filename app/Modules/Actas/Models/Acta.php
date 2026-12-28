@@ -144,6 +144,12 @@ class Acta extends Model
         return $this->hasMany(EventoTrazabilidad::class, 'acta_id');
     }
 
+    /** @return HasMany<Incidencia, $this> */
+    public function incidencias(): HasMany
+    {
+        return $this->hasMany(Incidencia::class, 'acta_id');
+    }
+
     /** Acta fuera de catálogo (sin acta esperada): tratamiento separado (CP-08). */
     /**
      * @param  Builder<Acta>  $query

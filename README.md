@@ -7,10 +7,15 @@ ayuntamientos).
 
 - **Jornada electoral:** 6 de junio de 2027
 - **Modelo de ejecución:** tercero especializado bajo rectoría del IEM (Acuerdo IEM-CG-80/2026)
-- **Estado del repositorio:** Fase 1 en curso — base técnica completada (modelo de
-  datos, Identidad, Auditoría, Catálogos, importador CSV, backoffice esqueleto,
-  CI y 66 pruebas verdes). Ver `docs/DESVIACIONES_MYSQL.md` para la adaptación
-  del DDL PostgreSQL a MySQL en desarrollo.
+- **Estado del repositorio:**
+  - **Fase 1 completada:** base técnica — modelo de datos MySQL (33 tablas, 14 triggers,
+    4 vistas), Identidad (roles/permisos/MFA), Auditoría (bitácora + custodia con hash
+    encadenado), Catálogos (importador CSV + cobertura territorial), CI.
+  - **Fase 2 completada (pendiente validación Gate 2):** núcleo operativo — máquina de
+    estados del acta, recepción/acopio CATD, imágenes con hash SHA-256 por imagen,
+    captura redundante ciega con comparación automática (CP-09), contabilización
+    automática y validación con autorización excepcional (CP-08), backoffice operativo.
+  - Ver `docs/DESVIACIONES_MYSQL.md` para la adaptación del DDL PostgreSQL a MySQL.
 
 El sistema cubre el ciclo completo del PREP: recepción y acopio de actas en CATD,
 digitalización, **captura redundante ciega** (3 intentos), verificación, validación,
@@ -159,15 +164,34 @@ php artisan catalog:import casillas   tests/Fixtures/csv/casillas_sinteticas.csv
 Importación atómica: cualquier fila inválida revierte todo (RD-011). Fixtures
 de `tests/Fixtures/csv/` son **sintéticos** (20 municipios de prueba).
 
-### Backoffice (esqueleto Fase 1)
+### Backoffice (Fase 2 — núcleo operativo)
 
-- `/backoffice/dashboard` — panel de operación
-- `/backoffice/catalogos/cobertura` — cobertura territorial (gate D-09,
-  hallazgo CHERÁN H-02/DB-01)
+Rutas bajo `/backoffice` (auth + verified + MFA para roles críticos; acceso por
+permiso y separación de funciones RD-005/RD-068):
 
-Acceso con `auth` + `verified` + middleware `mfa`: los roles críticos exigen
-2.º factor confirmado (RD-054/RD-067); en desarrollo, activa el 2FA de Fortify
-para el usuario admin o ajusta `EnsureMfa`.
+| Ruta | Función | Permiso |
+|---|---|---|
+| `/backoffice` | Panel con accesos por rol | — |
+| `/backoffice/actas` | Listado y filtros de actas | `actas.consultar` |
+| `/backoffice/actas/{acta}` | Detalle: ciclo de vida, custodia, imágenes, capturas (enmascaradas por ceguedad), incidencias | `actas.consultar` |
+| `/backoffice/acopio` | Recepción CATD (acta del catálogo o fuera de catálogo) | `acopio.ejecutar` |
+| `/backoffice/actas/{acta}/imagen` | Alta de imagen (SHA-256, fuera del webroot) / visor controlado | `acopio.ejecutar` / `actas.consultar` |
+| `/backoffice/captura` | Cola y formulario de captura redundante (intentos 2/3 ciegos) | `captura.ejecutar` + rol capturista |
+| `/backoffice/validacion` | Cola, cotejo con imagen y resolución de discrepancias | `validacion.ejecutar` |
+| `/backoffice/incidencias` | Reporte y resolución de incidencias | `actas.consultar` / `acopio.ejecutar` |
+| `/backoffice/catalogos/cobertura` | Cobertura territorial (gate D-09, hallazgo CHERÁN) | — |
+
+Datos de demostración en desarrollo (solo sintéticos, RD-059):
+
+```bash
+php artisan db:seed --class=DemoOperativaSeeder
+# 3 casillas demo (2 básicas + 1 especial), 4 opciones GUB, 5 actas esperadas
+```
+
+Flujo demostrable end-to-end (Gate 2 / CP-09): acopiar acta → alta de imagen →
+captura 1 → captura 2 (ciega, otro capturista) → comparación automática →
+contabilización; con discrepancia: tercera captura o paso a validación con
+autorización excepcional de coordinación.
 
 ## Calidad y pruebas
 

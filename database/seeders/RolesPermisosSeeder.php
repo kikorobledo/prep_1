@@ -20,6 +20,7 @@ class RolesPermisosSeeder extends Seeder
         $permisos = [
             'catalogos.consultar' => 'Consulta de catálogos electorales y territoriales.',
             'catalogos.gestionar' => 'Alta, edición e importación de catálogos.',
+            'acopio.ejecutar' => 'Recepción/acopio de actas en CATD y digitalización (alta de imágenes).',
             'actas.consultar' => 'Consulta de actas y su ciclo de vida.',
             'captura.ejecutar' => 'Ejecución de capturas (intentos 1..3).',
             'verificacion.ejecutar' => 'Verificación de correspondencia datos/imagen.',
@@ -49,7 +50,7 @@ class RolesPermisosSeeder extends Seeder
             'coordinacion_operacion' => [
                 'nombre' => 'Coordinación de Operación PREP',
                 'permisos' => [
-                    'catalogos.consultar', 'actas.consultar', 'publicacion.ejecutar',
+                    'catalogos.consultar', 'acopio.ejecutar', 'actas.consultar', 'publicacion.ejecutar',
                     'publicacion.autorizar', 'operacion.monitoreo', 'auditoria.consultar',
                 ],
             ],

@@ -4,7 +4,7 @@ namespace App\Modules\Auditoria\Services;
 
 use App\Modules\Auditoria\Models\EventoTrazabilidad;
 use App\Modules\Identidad\Models\Usuario;
-use Illuminate\Support\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Str;
 
 /**
@@ -27,7 +27,7 @@ class CustodiaService
         ?int $imagenId = null,
         ?Usuario $actor = null,
         array $detalle = [],
-        ?Carbon $fechaHora = null,
+        ?CarbonInterface $fechaHora = null,
     ): EventoTrazabilidad {
         $eventoModelo = new EventoTrazabilidad([
             'acta_id' => $actaId,
