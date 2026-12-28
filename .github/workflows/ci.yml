@@ -1,0 +1,74 @@
+name: CI
+
+# Pipeline como código (RD-035). Checks obligatorios por PR (RD-036):
+# estilo (Pint), análisis estático (PHPStan/Larastan) y pruebas (PHPUnit).
+#
+# Pendientes de habilitar en la organización GitHub del IEM (RD-019):
+#  - CodeQL (SAST por PR, RD-085)
+#  - Secret scanning + gitleaks (RD-026/RD-051)
+#  - Escaneo de dependencias OSV/Dependabot (RD-087)
+#  - SBOM CycloneDX por build (RD-039)
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Pruebas y análisis estático
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          # RD-009 ratifica PHP 8.6+; se usa 8.5 (mismo ambiente de desarrollo)
+          # hasta ratificación del stack en Gate 0.
+          php-version: '8.5'
+          extensions: pdo_mysql, mbstring, intl, bcmath, dom, fileinfo
+          coverage: none
+
+      - name: Instalar dependencias (locks fijados, RD-017/RD-049)
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Preparar ambiente
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          mysql -h 127.0.0.1 -uroot -proot -e "CREATE DATABASE IF NOT EXISTS prep2027_test; SET GLOBAL log_bin_trust_function_creators = 1;"
+
+      - name: Estilo (Laravel Pint)
+        run: ./vendor/bin/pint --parallel --test
+
+      - name: Análisis estático (PHPStan/Larastan)
+        run: ./vendor/bin/phpstan analyse --no-progress
+
+      - name: Pruebas (PHPUnit sobre MySQL 8.4)
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: prep2027_test
+          DB_USERNAME: root
+          DB_PASSWORD: root
+        run: php artisan test

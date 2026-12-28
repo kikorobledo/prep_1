@@ -1,0 +1,182 @@
+# Sistema Web del PREP — Michoacán 2026–2027
+
+Sistema web del **Programa de Resultados Electorales Preliminares (PREP)** del
+**Instituto Electoral de Michoacán (IEM) — COTAPREP 2026–2027**, para el
+Proceso Electoral Ordinario Local (gubernatura, diputaciones locales y
+ayuntamientos).
+
+- **Jornada electoral:** 6 de junio de 2027
+- **Modelo de ejecución:** tercero especializado bajo rectoría del IEM (Acuerdo IEM-CG-80/2026)
+- **Estado del repositorio:** Fase 0 (descubrimiento y arranque) — base técnica Laravel inicializada y documentación de especificación completa en `AGENTS/`
+
+El sistema cubre el ciclo completo del PREP: recepción y acopio de actas en CATD,
+digitalización, **captura redundante ciega** (3 intentos), verificación, validación,
+publicación inmutable por cortes (≥3 actualizaciones/hora) y generación de la base
+de datos descargable en **Formato 18.5** (CSV/ZIP con `LEEME.txt` y hashes SHA-256),
+además del portal público de resultados y una API pública de solo lectura.
+
+---
+
+## Stack tecnológico
+
+| Capa | Tecnología |
+|---|---|
+| Backend / Framework | Laravel 13 · PHP 8.3+ (objetivo institucional 8.6+) |
+| Frontend | Livewire 4 + Flux UI · Tailwind CSS 4 · Alpine.js · Vite |
+| Autenticación | Laravel Fortify · `@laravel/passkeys` |
+| Base de datos (actual) | SQLite (desarrollo) — objetivo de producción **PostgreSQL 16+** |
+| Colas / caché (objetivo) | Redis + Laravel Horizon |
+| Almacenamiento (objetivo) | S3 compatible (MinIO), fuera del webroot |
+| Calidad de código | Laravel Pint (PSR-12) · Larastan/PHPStan · PHPUnit/Pest |
+| Servidor (objetivo) | Nginx + PHP-FPM |
+
+---
+
+## Documentación del proyecto (`AGENTS/`)
+
+La carpeta [`AGENTS/`](AGENTS/) contiene la especificación completa del sistema
+(entregables de Fase 0, pendientes de validación en el **Gate 0** — 15-ene-2027):
+
+| Documento | Contenido |
+|---|---|
+| `Plan_desarrollo_sistema_web_PREP.md` | Plan maestro: alcance funcional, arquitectura, modelo de datos inicial, 9 fases (dic-2026 → jun-2027), gates 0–7, plan de pruebas y criterios de éxito. |
+| `Plan_Implementacion_Desarrollo_PREP_v1.0.md` | Cómo se construye: SDLC seguro (NIST SSDF), modelo de ejecución IEM/tercero, política de ambientes y datos, gobernanza. |
+| `Anexo_Reglas_Desarrollo_PREP_v1.0.md` | **112 reglas obligatorias de desarrollo (RD-001…RD-112)** con método de verificación: código, Git Flow, CI/CD, secretos, OWASP ASVS L2, ambientes, incidentes y entrega. |
+| `Matriz_Cumplimiento_Seguridad_v1.0.md` | Mapeo ASVS L2 / NIST SSDF / OWASP Top 10 ↔ reglas RD ↔ pruebas. |
+| `Modulos_Laravel_PREP_v1.0.md` | Definición de los **14 módulos** en `app/Modules/`, dependencias, artefactos Laravel y orden de construcción por sprints. |
+| `DER_BaseDatos_PREP_v0.1.md` | Diagrama Entidad-Relación: **33 tablas en 4 esquemas** (`cat`, `seg`, `oltp`, `pub`), decisiones de diseño D-01…D-12 y decisiones abiertas ABIERTO-01…07. |
+| `ddl_prep_2027_v0.1.sql` | DDL ejecutable para PostgreSQL 16+ (borrador pendiente de ejecutar en QA — hallazgo DB-03). |
+| `Diagramas_Procesos_PREP_v0.1.md` | Diagramas de procesos del flujo operativo PREP. |
+| `Glosario_Proyecto_PREP.md` | Glosario oficial: instituciones, fases, reglas de contabilización, roles y términos técnicos. |
+| `Resumen_Ejecutivo_DER_v0.1.md` | Resumen ejecutivo del modelo de datos. |
+| `Archivos_a_revisar_desarrollo_sistema_PREP.md` | Guía del expediente fuente (PTO, Manuales PREP 2027, Formatos 18.5/18.10, CSV de prueba) y orden de lectura recomendado. |
+
+### Documentos de referencia externa (no están en el repo)
+
+PTO 03-dic-2026 · Manual PREP 2027 (formato UTSI) · Reglamento de Elecciones del
+INE (Anexos 13 y 18.5) · paquetes CSV de prueba `PREP/*.zip` (corte simulado
+`20270606_2200`) · informe de auditoría del prototipo v3.0 (hallazgos H-01…H-10,
+DB-01…DB-06).
+
+---
+
+## Arquitectura
+
+Monolito modular Laravel con **separación lectura/escritura**:
+
+- **Escritura (`oltp`, `cat`, `seg`):** captura, verificación, validación, catálogos y seguridad.
+- **Lectura (`pub`):** publicación inmutable — cortes versionados, agregados y snapshots.
+  El **portal público y la API leen exclusivamente de `pub`**; la publicación ocurre
+  como ETL por corte (mínimo 3/hora), con `CONTABILIZADA=1` como regla de oro para
+  los agregados y separación MR/RP en diputaciones.
+
+Módulos previstos (`app/Modules/`, ver `AGENTS/Modulos_Laravel_PREP_v1.0.md`):
+Identidad, Auditoría, Catálogos, Actas, Imágenes, Captura, Validación,
+Publicación (incl. Formato 18.5), Integraciones, Simulación, Operación, Portal,
+Backoffice y API pública.
+
+---
+
+## Requisitos
+
+- PHP ≥ 8.3 con extensiones de Laravel 13
+- Composer 2
+- Node.js + npm
+- SQLite (desarrollo) / PostgreSQL 16+ (QA, simulacros y producción)
+
+## Instalación
+
+```bash
+# Instalación completa (composer install + .env + key + migrate + npm)
+composer setup
+
+# O paso a paso:
+composer install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate
+npm install
+npm run build
+```
+
+## Desarrollo
+
+```bash
+composer dev          # servidor Laravel + Vite + colas (artisan dev)
+npm run dev           # Vite en modo desarrollo (assets)
+```
+
+## Calidad y pruebas
+
+```bash
+composer test          # limpia config + Pint + PHPStan + PHPUnit (suite completa)
+composer lint          # formatea con Laravel Pint
+composer lint:check    # verifica formato sin modificar
+composer types:check   # análisis estático con PHPStan/Larastan
+php artisan test       # solo pruebas
+```
+
+El pipeline CI (obligatorio por PR según RD-036) debe mantener en verde:
+pruebas, SAST (CodeQL), escaneo de dependencias, secret scanning y análisis estático.
+
+---
+
+## Reglas de negocio críticas (resumen)
+
+- **Captura redundante ciega:** intento 1; intento 2 por otra persona sin ver la
+  primera; si discrepan, intento 3 sin acceso a los anteriores; si 2 y 3 coinciden
+  concluye, si no pasa a Validación.
+- **Publicación inmutable:** un acta publicada no se modifica; toda corrección es
+  un nuevo corte versionado (enforcement por trigger en BD).
+- **Contabilización:** `CONTABILIZADA=1` solo para actas válidas; las que exceden
+  lista nominal o están totalmente ilegibles se capturan y publican pero no suman.
+- **MR/RP:** votos de mayoría relativa y representación proporcional siempre
+  separados; RP solo en casillas especiales.
+- **Porcentajes:** truncados a 4 decimales, nunca redondeados.
+- **Participación ciudadana:** calculada sobre la lista nominal de actas
+  contabilizadas.
+- **Cortes:** ≥3 actualizaciones por hora con fecha/hora, versión y hash.
+- **Cadena de custodia:** `oltp.eventos_trazabilidad` append-only; auditoría
+  inmutable (`seg.auditoria`).
+- **Catálogos completos:** 113 municipios (incluye CHERÁN ID 24); la publicación
+  se bloquea si la cobertura territorial es inconsistente (D-09).
+
+## Cronograma y gates
+
+| Fase | Periodo | Gate |
+|---|---|---|
+| 0. Descubrimiento y arranque | 28-dic-2026 – 15-ene-2027 | Gate 0 (alcance y arquitectura) |
+| 1. Base técnica y catálogos | 18-ene – 5-feb-2027 | Gate 1 |
+| 2. Núcleo operativo PREP | 8-feb – 26-feb-2027 | Gate 2 |
+| 3. Pipeline de publicación | 1-mar – 19-mar-2027 | Gate 3 |
+| 4. Portal público | 22-mar – 9-abr-2027 | Gate 4 |
+| 5. Integración y pruebas | 12-abr – 30-abr-2027 | Gate 5 |
+| 6. Simulacros y pentest | 3-may – 21-may-2027 | Gate 6 |
+| 7. Estabilización / freeze | 24-may – 4-jun-2027 | Gate 7 (go/no-go) |
+| 8. Operación de jornada | 6-jun – 13-jun-2027 | Cierre |
+
+## Seguridad y datos
+
+- Marco: **OWASP ASVS Nivel 2 + OWASP Top 10 + NIST SSDF**; MFA obligatorio en
+  roles críticos; separación de funciones captura/verificación/validación/publicación.
+- **Datos reales solo en infraestructura IEM** (producción); los entornos de
+  desarrollo del tercero usan exclusivamente datos sintéticos (RD-059/060).
+- Todo dato publicado lleva hash SHA-256 verificable; bitácoras append-only.
+- Control de versiones: **Git Flow clásico** (`main`, `develop`, `feature/*`,
+  `release/*`, `hotfix/*`), ramas protegidas y commits/tags firmados (RD-019…028).
+
+## Casos de prueba obligatorios
+
+Los casos **CP-01…CP-12** (derivados de la auditoría del prototipo, ver plan
+§6.2) son obligatorios y cubren: conteo de actas por elección, cobertura municipal
+(CHERÁN), votos acumulados de gubernatura, MR/RP, ventajas territoriales,
+truncamiento de porcentajes, conciliación de totales CSV vs pantalla,
+contabilización, captura redundante, publicación inmutable, Formato 18.5 y
+seguridad/continuidad.
+
+---
+
+*Proyecto desarrollado para el Instituto Electoral de Michoacán. Toda regla,
+hallazgo y decisión pendiente está documentada en `AGENTS/`; las excepciones a las
+reglas de desarrollo requieren aprobación escrita del IEM (RD-008).*

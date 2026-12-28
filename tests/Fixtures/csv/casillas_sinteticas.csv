@@ -1,0 +1,7 @@
+clave_casilla,id_casilla,tipo_casilla,numero_distrito,numero_municipio,numero_seccion,lista_nominal,modalidad,ubicacion,ext_contigua
+160001B0100,1,B,1,1,1,850,ordinaria,urbana,
+160001B0200,2,B,1,1,2,920,ordinaria,urbana,
+160002C0100,3,C,1,2,1,700,ordinaria,urbana,1
+160003S0100,4,S,1,3,0,300,ordinaria,,
+160004M0100,5,M,2,4,0,250,anticipado,,
+160005E0100,6,E,2,5,1,400,ordinaria,no_urabana,
