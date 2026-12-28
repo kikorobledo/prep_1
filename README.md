@@ -7,7 +7,10 @@ ayuntamientos).
 
 - **Jornada electoral:** 6 de junio de 2027
 - **Modelo de ejecución:** tercero especializado bajo rectoría del IEM (Acuerdo IEM-CG-80/2026)
-- **Estado del repositorio:** Fase 0 (descubrimiento y arranque) — base técnica Laravel inicializada y documentación de especificación completa en `AGENTS/`
+- **Estado del repositorio:** Fase 1 en curso — base técnica completada (modelo de
+  datos, Identidad, Auditoría, Catálogos, importador CSV, backoffice esqueleto,
+  CI y 66 pruebas verdes). Ver `docs/DESVIACIONES_MYSQL.md` para la adaptación
+  del DDL PostgreSQL a MySQL en desarrollo.
 
 El sistema cubre el ciclo completo del PREP: recepción y acopio de actas en CATD,
 digitalización, **captura redundante ciega** (3 intentos), verificación, validación,
@@ -24,7 +27,7 @@ además del portal público de resultados y una API pública de solo lectura.
 | Backend / Framework | Laravel 13 · PHP 8.3+ (objetivo institucional 8.6+) |
 | Frontend | Livewire 4 + Flux UI · Tailwind CSS 4 · Alpine.js · Vite |
 | Autenticación | Laravel Fortify · `@laravel/passkeys` |
-| Base de datos (actual) | SQLite (desarrollo) — objetivo de producción **PostgreSQL 16+** |
+| Base de datos (desarrollo) | MySQL 8.4 — meta de producción/QA **PostgreSQL 16+** (DDL en `AGENTS/`; ver `docs/DESVIACIONES_MYSQL.md`) |
 | Colas / caché (objetivo) | Redis + Laravel Horizon |
 | Almacenamiento (objetivo) | S3 compatible (MinIO), fuera del webroot |
 | Calidad de código | Laravel Pint (PSR-12) · Larastan/PHPStan · PHPUnit/Pest |
@@ -94,8 +97,8 @@ composer setup
 composer install
 cp .env.example .env
 php artisan key:generate
-touch database/database.sqlite
-php artisan migrate
+# crear BD y usuario MySQL (ver sección "Base de datos (desarrollo)")
+php artisan migrate --seed
 npm install
 npm run build
 ```
@@ -106,6 +109,65 @@ npm run build
 composer dev          # servidor Laravel + Vite + colas (artisan dev)
 npm run dev           # Vite en modo desarrollo (assets)
 ```
+
+### Base de datos (desarrollo)
+
+El desarrollo usa **MySQL 8.4** (la meta de producción/QA es PostgreSQL 16+ con
+el DDL de `AGENTS/`; la adaptación y su trazabilidad están en
+[`docs/DESVIACIONES_MYSQL.md`](docs/DESVIACIONES_MYSQL.md)).
+
+| BD | Uso |
+|---|---|
+| `prep2027` | Desarrollo local |
+| `prep2027_test` | Pruebas (`phpunit.xml`) |
+
+Creación inicial (como root de MySQL):
+
+```sql
+CREATE DATABASE prep2027 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE prep2027_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'prep'@'localhost' IDENTIFIED BY '<password>';
+GRANT ALL PRIVILEGES ON prep2027.* TO 'prep'@'localhost';
+GRANT ALL PRIVILEGES ON prep2027_test.* TO 'prep'@'localhost';
+SET PERSIST log_bin_trust_function_creators = 1;  -- triggers con binary logging
+```
+
+Configura `.env` con `DB_DATABASE=prep2027`, `DB_USERNAME=prep` y su password,
+y ejecuta:
+
+```bash
+php artisan migrate --seed   # estructura + catálogos maestros + roles + admin
+```
+
+Semillas: catálogos maestros (entidad, elecciones, partidos, modalidades,
+mapeo de estados), 9 roles y 14 permisos, y usuario administrador de
+desarrollo `admin@prep.iem.local` (password en `SEED_ADMIN_PASSWORD` del
+`.env`). Los catálogos territoriales oficiales **no** se siembran: se importan
+con el importador CSV desde fuentes IEM/INE (RD-059/RD-063: datos reales solo
+en ambientes IEM).
+
+### Importador de catálogos CSV
+
+```bash
+php artisan catalog:import municipios tests/Fixtures/csv/municipios_sinteticos.csv
+php artisan catalog:import distritos  tests/Fixtures/csv/distritos_sinteticos.csv
+php artisan catalog:import secciones  tests/Fixtures/csv/secciones_sinteticos.csv
+php artisan catalog:import casillas   tests/Fixtures/csv/casillas_sinteticas.csv
+# --dry-run valida sin escribir; --entidad=16 (Michoacán)
+```
+
+Importación atómica: cualquier fila inválida revierte todo (RD-011). Fixtures
+de `tests/Fixtures/csv/` son **sintéticos** (20 municipios de prueba).
+
+### Backoffice (esqueleto Fase 1)
+
+- `/backoffice/dashboard` — panel de operación
+- `/backoffice/catalogos/cobertura` — cobertura territorial (gate D-09,
+  hallazgo CHERÁN H-02/DB-01)
+
+Acceso con `auth` + `verified` + middleware `mfa`: los roles críticos exigen
+2.º factor confirmado (RD-054/RD-067); en desarrollo, activa el 2FA de Fortify
+para el usuario admin o ajusta `EnsureMfa`.
 
 ## Calidad y pruebas
 
