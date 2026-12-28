@@ -25,6 +25,11 @@ ayuntamientos).
     actas publicadas + "Tu Sección", visor de acta digitalizada, historial de cortes
     con hashes, guía de lectura y descargas 18.5; modo claro/oscuro, marca `[SIMULADO]`
     visible y cabeceras de seguridad (RD-074). Lee exclusivamente de `pub` (RD-065).
+  - **Fase 5 completada (pendiente validación Gate 5):** integraciones — ingesta
+    segura `POST /api/ingesta/imagenes` (token Sanctum con ability/expiración RD-056,
+    allowlist de orígenes, hash verificado, idempotente, rate limited), pruebas E2E
+    del ciclo completo, baseline de seguridad (ASVS L2 parcial) y script de carga
+    k6. Informe: `docs/INFORME_PRUEBAS_FASE5.md`; hallazgos: `docs/HALLAZGOS_ESTADO.md`.
   - Ver `docs/DESVIACIONES_MYSQL.md` para la adaptación del DDL PostgreSQL a MySQL.
 
 El sistema cubre el ciclo completo del PREP: recepción y acopio de actas en CATD,
@@ -275,6 +280,37 @@ cabeceras de seguridad en todas las respuestas (RD-074).
 > Blade (mismo criterio que Fase 2/3, por riesgo de resolución de componentes
 > Livewire en el ambiente de desarrollo); la especificación contempla Livewire
 > para las vistas reactivas — se valorará su adopción incremental en Fase 5/6.
+
+### Integraciones y pruebas (Fase 5 — Gate 5)
+
+Ingesta segura de imágenes de acta desde PREP Casilla / CRID / equipos CATD
+(módulo `Integraciones`, §4.9 de la especificación):
+
+```bash
+# Emitir token de servicio (ability `ingesta`, expiración, responsable — RD-056).
+# El token se muestra UNA sola vez; entregar por canal seguro.
+php artisan prep:token-servicio "PREP Casilla producción" --dias=365
+
+# Ingesta (el servidor recalcula hash SHA-256 y MIME real con finfo):
+curl -X POST https://<host>/api/ingesta/imagenes \
+  -H "Authorization: Bearer <token>" -H "Accept: application/json" \
+  -d '{"clave_acta":"...","origen":"PREP_Casilla","mime":"image/png",
+       "hash_sha256":"<sha256 del contenido>","imagen_base64":"<contenido>"}'
+```
+
+Controles: validación en servidor con allowlist de orígenes (RD-011), rechazo
+si el hash no verifica (RD-070), idempotencia por (acta, hash) — el reenvío no
+duplica —, rate limiting por token (RD-073), custodia `digitalizacion` y
+auditoría `ingesta.imagen`. Las llamadas **salientes** a CRID/PREP Casilla
+esperan ratificación de RoE (A10/SSRF).
+
+Pruebas: `IngestaTest` (11 casos — aceptación §4.9), `SeguridadTest` (baseline
+ASVS L2 parcial: CSRF estructural, separación de funciones, MFA, perfiles
+inactivos, cabeceras, rate limit, errores sin filtración), `FlujoEndToEndTest`
+(ciclo completo hasta portal/API) y script de carga `tests/load/jornada.k6.js`
+(ejecución pendiente en ambiente QA IEM). Detalle:
+[`docs/INFORME_PRUEBAS_FASE5.md`](docs/INFORME_PRUEBAS_FASE5.md) y estado de
+hallazgos [`docs/HALLAZGOS_ESTADO.md`](docs/HALLAZGOS_ESTADO.md).
 
 ## Calidad y pruebas
 

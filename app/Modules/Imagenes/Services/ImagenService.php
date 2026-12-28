@@ -33,7 +33,8 @@ class ImagenService
     ) {}
 
     /**
-     * Registra una nueva imagen (versión siguiente) para un acta.
+     * Registra una nueva imagen (versión siguiente) para un acta desde un
+     * archivo subido (backoffice CATD).
      *
      * @throws ImagenNoValidaException
      */
@@ -44,7 +45,9 @@ class ImagenService
         ?int $calidad = null,
         ?Usuario $actor = null,
     ): ActaImagen {
-        $this->validar($archivo);
+        if (! $archivo->isValid()) {
+            throw ImagenNoValidaException::archivoIlegible();
+        }
 
         $contenido = file_get_contents($archivo->getRealPath());
 
@@ -52,8 +55,28 @@ class ImagenService
             throw ImagenNoValidaException::archivoIlegible();
         }
 
+        return $this->registrarContenido($acta, $contenido, $origen, $calidad, $actor);
+    }
+
+    /**
+     * Registra una imagen desde contenido crudo (ingesta PREP Casilla/CRID,
+     * Fase 5): MIME real verificado con finfo sobre los bytes —nunca el
+     * declarado por el cliente—, tamaño máximo e integridad SHA-256 del
+     * objeto almacenado (RD-011/RD-015/RD-070).
+     *
+     * @throws ImagenNoValidaException
+     */
+    public function registrarContenido(
+        Acta $acta,
+        string $contenido,
+        string $origen = 'CATD',
+        ?int $calidad = null,
+        ?Usuario $actor = null,
+    ): ActaImagen {
+        $mimeReal = $this->validarContenido($contenido);
+
         $hash = hash('sha256', $contenido);
-        $extension = $this->extensionPorMime($archivo->getMimetype());
+        $extension = $this->extensionPorMime($mimeReal);
         $version = ((int) ActaImagen::query()->where('acta_id', $acta->id)->max('version')) + 1;
 
         // Ruta fuera del webroot: storage/app/private/actas/{acta}/{hash}_v{version}.{ext}
@@ -65,8 +88,8 @@ class ImagenService
             'acta_id' => $acta->id,
             'objeto_ruta' => $ruta,
             'hash_sha256' => $hash,
-            'mime' => $archivo->getMimetype(),
-            'tamano_bytes' => $archivo->getSize(),
+            'mime' => $mimeReal,
+            'tamano_bytes' => strlen($contenido),
             'version' => $version,
             'es_principal' => $version === 1,
             'origen' => $origen,
@@ -132,10 +155,13 @@ class ImagenService
     }
 
     /**
-     * Validación de carga segura (RD-015): MIME real vía finfo (nunca la
-     * extensión declarada por el cliente) y tamaño máximo.
+     * Validación de carga segura (RD-015/RD-011): MIME real vía finfo sobre
+     * los bytes (nunca la extensión ni el tipo declarado por el cliente) y
+     * tamaño máximo. Devuelve el MIME real verificado.
+     *
+     * @throws ImagenNoValidaException
      */
-    private function validar(UploadedFile $archivo): void
+    private function validarContenido(string $contenido): string
     {
         $mimesPermitidos = (array) config('prep.imagenes_actas.mimes_permitidos', [
             'image/png',
@@ -145,24 +171,26 @@ class ImagenService
 
         $maxBytes = (int) config('prep.imagenes_actas.max_bytes', 20 * 1024 * 1024);
 
-        if (! $archivo->isValid()) {
+        if ($contenido === '') {
             throw ImagenNoValidaException::archivoIlegible();
         }
 
         // MIME real vía finfo sobre el contenido (nunca la extensión ni el tipo
         // declarado por el cliente).
         $finfo = new \finfo(FILEINFO_MIME_TYPE);
-        $mimeReal = (string) $finfo->file($archivo->getRealPath());
+        $mimeReal = (string) $finfo->buffer($contenido);
 
         if (! in_array($mimeReal, $mimesPermitidos, true)) {
             throw ImagenNoValidaException::mimeNoPermitido($mimeReal);
         }
 
-        $tamano = (int) $archivo->getSize();
+        $tamano = strlen($contenido);
 
         if ($tamano > $maxBytes) {
             throw ImagenNoValidaException::tamanoExcedido($tamano, $maxBytes);
         }
+
+        return $mimeReal;
     }
 
     private function extensionPorMime(string $mime): string

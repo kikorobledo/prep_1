@@ -41,6 +41,15 @@ class AppServiceProvider extends ServiceProvider
         // token cuando el Consejo ratifique el contrato de difusión.
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
 
+        // Rate limiting de la ingesta de integraciones (RD-073): por token de
+        // servicio (la ruta exige auth:sanctum; la IP es respaldo defensivo).
+        RateLimiter::for('ingesta', function (Request $request): Limit {
+            $limite = (int) explode(',', (string) config('prep.ingesta.rate_limit', '30'))[0];
+            $usuario = $request->user();
+
+            return Limit::perMinute($limite)->by($usuario !== null ? $usuario->id : $request->ip());
+        });
+
         DB::prohibitDestructiveCommands(
             app()->isProduction(),
         );

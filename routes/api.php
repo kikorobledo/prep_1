@@ -5,6 +5,7 @@ use App\Modules\ApiPublica\Http\Controllers\V1\CorteController;
 use App\Modules\ApiPublica\Http\Controllers\V1\DescargaController;
 use App\Modules\ApiPublica\Http\Controllers\V1\EleccionController;
 use App\Modules\ApiPublica\Http\Controllers\V1\ResultadoController;
+use App\Modules\Integraciones\Http\Controllers\IngestaController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -43,3 +44,23 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
     Route::get('elecciones/{clave}/descargas', [DescargaController::class, 'index'])->name('api.v1.descargas');
     Route::get('descargas/{archivo}', [DescargaController::class, 'descargar'])->whereNumber('archivo')->name('api.v1.descargas.download');
 });
+
+/*
+|--------------------------------------------------------------------------
+| Ingesta de integraciones (Fase 5, §4.9 — Gate 5)
+|--------------------------------------------------------------------------
+|
+| Recepción segura de imágenes PREP Casilla / CRID / CATD:
+|  - auth:sanctum con token de servicio (ability `ingesta`, expiración,
+|    responsable — RD-056);
+|  - validación en servidor (RD-011) + allowlist de orígenes (A10);
+|  - idempotencia por (acta, hash): el reenvío no duplica;
+|  - rate limiting por token (RD-073).
+|
+*/
+
+Route::prefix('ingesta')
+    ->middleware(['auth:sanctum', 'throttle:ingesta'])
+    ->group(function () {
+        Route::post('imagenes', [IngestaController::class, 'imagenes'])->name('api.ingesta.imagenes');
+    });

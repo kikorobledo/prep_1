@@ -67,4 +67,30 @@ return [
         'programar_cortes' => env('PREP_PROGRAMAR_CORTES', false),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Ingesta de integraciones (Fase 5, §4.9 — PREP Casilla / CRID / CATD)
+    |--------------------------------------------------------------------------
+    |
+    | Recepción segura de imágenes y metadatos: tokens Sanctum de ability
+    | `ingesta` con expiración (RD-056), validación en servidor (RD-011),
+    | allowlist de orígenes (A10/SSRF) y rate limiting (RD-073).
+    | Idempotencia por (acta, hash): el reenvío no duplica.
+    |
+    */
+
+    'ingesta' => [
+        // Allowlist de orígenes (valores del enum oltp_actas_imagenes.origen).
+        'origenes_permitidos' => ['CATD', 'Casilla', 'PREP_Casilla'],
+
+        // Tamaño máximo por imagen.
+        'max_bytes' => env('PREP_INGESTA_MAX_BYTES', 20 * 1024 * 1024),
+
+        // Rate limit del endpoint de ingesta (RD-073).
+        'rate_limit' => env('PREP_INGESTA_RATE_LIMIT', '30,1'),
+
+        // Expiración por defecto de los tokens de servicio (días, RD-056).
+        'token_dias' => (int) env('PREP_INGESTA_TOKEN_DIAS', 365),
+    ],
+
 ];
