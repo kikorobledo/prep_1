@@ -76,10 +76,26 @@ Gate 0 con Informática IEM (afecta a ABIERTO-04 y al modelo `seg`).
 | # | Hallazgo | Acción |
 |---|---|---|
 | DEV-01 | `cat.entidades.clave VARCHAR(2)` no admite `'MIC'` (3 chars) usado por la propia semilla del DDL §8. | Columna ampliada a `VARCHAR(10)` en la migración. **Confirmar con DEOE** el ancho oficial (Formato 18.10). |
-| DEV-02 | `ck_fuera_catalogo_coherente` solo admite `acta_esperada_id NULL` con estado `esperada` o `fuera_catalogo`; una acta fuera de catálogo **no podría transitar** `acopiada → digitalizada → …` sin violar el CHECK. | Se implementó el CHECK textual del DDL. **Pendiente de validación institucional (candidato ABIERTO-08):** el CHECK debería permitir la transición de actas fuera de catálogo o el estado `fuera_catalogo` debería ser transitorio. |
+| DEV-02 | `ck_fuera_catalogo_coherente` solo admite `acta_esperada_id NULL` con estado `esperada` o `fuera_catalogo`; una acta fuera de catálogo **no podría transitar** `acopiada → digitalizada → …` sin violar el CHECK. | Se implementó el CHECK textual del DDL. **Resuelto en Fase 3** (migración `2026_12_28_100007`): el pipeline de publicación exige `fuera_catalogo → publicada → empaquetada → archivada` (CP-08: las actas fuera de catálogo se publican con tratamiento separado), por lo que el CHECK ahora admite los estados post-publicación sin acta esperada. Pendiente de cotejo con el DER oficial en Gate 3 (candidato ABIERTO-08). |
 | DEV-03 | El DDL no fue ejecutado contra servidor (nota propio del documento, DB-03). | Ejecutado vía migraciones sobre MySQL 8.4.13 (BD `prep2027` y `prep2027_test`); 33 tablas, 14 triggers y 4 vistas verificados. La validación contra PostgreSQL 16 queda para el ambiente QA IEM. |
 
-## 6. Ambientes de base de datos
+## 6. Fase 3 — publicación: adiciones y correcciones
+
+| # | Hallazgo / decisión | Acción |
+|---|---|---|
+| DEV-04 | El DDL reserva `opcion_id NULL` para filas de control (`no_registradas`, `nulos`, `total`) de `pub_resultados_agregados`, pero no define un discriminador legible por máquina. | Columna `tipo_control VARCHAR(20) NULL` (migración `2026_12_28_100005`): `no_registradas` \| `nulos` \| `total` \| NULL (filas de opción). **Pendiente de ratificación en Gate 3.** |
+| DEV-05 | `pub_resumenes_corte.porcentaje_*` definidos `DECIMAL(6,4)` (máx. 99.9999) no admiten 100.0000, que la constraint `ck_resumen_coherente` permite en [0, 100]. | Precisión alineada a `DECIMAL(7,4)` (migración `2026_12_28_100006`), igual que `pub_resultados_agregados.porcentaje`. |
+| DEV-06 | **Estructura 18.5 PROVISIONAL (ABIERTO-06):** el expediente solo incluye extractos del RE; falta el anexo 18.5 completo. | La nomenclatura de ZIP (`{etiqueta}_PREP_{ELECCION}_{ENTIDAD}.zip`) y los campos núcleo del CSV (CLAVE_ACTA, CONTABILIZADA, NO_REGISTRADAS, NULOS, TOTAL_VOTOS_CALCULADO, ESTADO_ACTA mapeado) siguen el LEEME del paquete de prueba; columnas dinámicas de votos y orden exacto se ratificarán contra el formato oficial (CP-11). CSV UTF-8 **con BOM** y CRLF: convención provisional, confirmar con el oficial. |
+| DEV-07 | La API pública busca actas publicadas por `CLAVE_ACTA` sin tocar `oltp` (regla "lectura solo de `pub`"). | Búsqueda por ruta JSON `datos_snapshot->CLAVE_ACTA` (MySQL: `JSON_UNQUOTE(JSON_EXTRACT(...))`; en PostgreSQL serían operadores `jsonb`). Equivalente semántico; a escala real valorizar índice en expresión. |
+| DEV-08 | Etiquetas de corte (`Ymd_Hi`, nomenclatura oficial) colisionan si dos cortes de la misma elección caen en el mismo minuto (reintentos manuales). | Sufijo `-2…-99` solo en colisión (índice único por elección respetado). En jornada el scheduler separa ≥20 min, casos normales sin sufijo. |
+| DEV-09 | Semántica C_CS/S_CS (ABIERTO-02) y base de porcentajes del resumen pendientes de ratificación DEOE/Informática. | Provisional: C_CS = votos de contabilizadas incluyendo casillas especiales; S_CS = excluyendo especiales; porcentajes de capturadas/contabilizadas sobre actas registradas; participación = C_CS / lista nominal de contabilizadas (una vez por casilla). Documentado en `PublicacionService::calcularIndicadores`. |
+
+Además, `config/filesystems.php` define el disk **`private`** (raíz
+`storage/app/private`, fuera del webroot, RD-015) para imágenes de acta y
+paquetes 18.5; las descargas pasan por controladores que verifican el hash
+SHA-256 publicado antes de transmitir (RD-070/CP-11).
+
+## 7. Ambientes de base de datos
 
 | BD | Uso | Usuario |
 |---|---|---|

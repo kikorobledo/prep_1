@@ -8,6 +8,7 @@ use App\Modules\Backoffice\Http\Controllers\CoberturaController;
 use App\Modules\Backoffice\Http\Controllers\CotejoController;
 use App\Modules\Backoffice\Http\Controllers\ImagenController;
 use App\Modules\Backoffice\Http\Controllers\IncidenciaController;
+use App\Modules\Backoffice\Http\Controllers\PublicacionController;
 use App\Modules\Backoffice\Http\Controllers\ValidacionController;
 use Illuminate\Support\Facades\Route;
 
@@ -52,6 +53,12 @@ Route::middleware(['auth', 'verified', 'mfa'])
         Route::get('incidencias', [IncidenciaController::class, 'index'])->name('incidencias.index');
         Route::post('incidencias', [IncidenciaController::class, 'store'])->name('incidencias.store');
         Route::post('incidencias/{incidencia}/resolver', [IncidenciaController::class, 'resolver'])->name('incidencias.resolver');
+
+        // Publicación y cortes (Fase 3, Gate 3).
+        Route::get('publicacion', PublicacionController::class)->name('publicacion.index');
+        Route::post('publicacion', [PublicacionController::class, 'generar'])->name('publicacion.generar');
+        Route::post('publicacion/conciliar/{corte}', [PublicacionController::class, 'conciliar'])->name('publicacion.conciliar');
+        Route::get('publicacion/archivos/{archivo}', [PublicacionController::class, 'descargar'])->name('publicacion.descargar');
     });
 
 require __DIR__.'/settings.php';

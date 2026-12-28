@@ -15,6 +15,11 @@ ayuntamientos).
     estados del acta, recepción/acopio CATD, imágenes con hash SHA-256 por imagen,
     captura redundante ciega con comparación automática (CP-09), contabilización
     automática y validación con autorización excepcional (CP-08), backoffice operativo.
+  - **Fase 3 completada (pendiente validación Gate 3):** pipeline de publicación —
+    cortes versionados con snapshots inmutables, agregados con regla `CONTABILIZADA=1`
+    y porcentajes truncados (CP-04/06/07), paquete **Formato 18.5** (CSV/ZIP/LEEME con
+    hashes SHA-256, CP-11), conciliación interna, API pública v1 de solo lectura y
+    backoffice de publicación. Estructura 18.5 **provisional** (ABIERTO-06).
   - Ver `docs/DESVIACIONES_MYSQL.md` para la adaptación del DDL PostgreSQL a MySQL.
 
 El sistema cubre el ciclo completo del PREP: recepción y acopio de actas en CATD,
@@ -180,6 +185,7 @@ permiso y separación de funciones RD-005/RD-068):
 | `/backoffice/validacion` | Cola, cotejo con imagen y resolución de discrepancias | `validacion.ejecutar` |
 | `/backoffice/incidencias` | Reporte y resolución de incidencias | `actas.consultar` / `acopio.ejecutar` |
 | `/backoffice/catalogos/cobertura` | Cobertura territorial (gate D-09, hallazgo CHERÁN) | — |
+| `/backoffice/publicacion` | Cortes de publicación, disparo manual, descargas 18.5 y conciliación (Fase 3) | `publicacion.ejecutar` (generar/descargar/conciliar) |
 
 Datos de demostración en desarrollo (solo sintéticos, RD-059):
 
@@ -192,6 +198,45 @@ Flujo demostrable end-to-end (Gate 2 / CP-09): acopiar acta → alta de imagen �
 captura 1 → captura 2 (ciega, otro capturista) → comparación automática →
 contabilización; con discrepancia: tercera captura o paso a validación con
 autorización excepcional de coordinación.
+
+### Publicación y API pública (Fase 3 — Gate 3)
+
+Un **corte** ejecuta en una sola transacción: snapshots inmutables de las actas
+candidatas (estructura 18.5 + hash SHA-256 sobre JSON canónico) → transición a
+`publicada` + evento de custodia → agregados por nivel con regla `CONTABILIZADA=1`
+(MR/RP separados en diputaciones: distrito solo MR, entidad MR+RP) → resumen del
+corte → paquete 18.5 (CSV con BOM/CRLF, `LEEME.txt`, ZIP con nomenclatura oficial)
+→ `publicado` + hash de paquete. La publicación es inmutable (CP-10): toda
+corrección exige un nuevo corte.
+
+```bash
+php artisan prep:corte --eleccion=GUB      # corte manual (o --todos, --sync)
+php artisan prep:conciliar --eleccion=GUB  # conciliación interna CP-07
+```
+
+En jornada, el scheduler genera cortes cada 20 min (≥3/hora, PTO) con
+`PREP_PROGRAMAR_CORTES=true` (habilitar solo el día de la jornada).
+
+API pública v1 (solo lectura, `throttle:api`, lee exclusivamente de `pub`):
+
+| Endpoint | Contenido |
+|---|---|
+| `GET /api/v1/elecciones` | Catálogo de elecciones (referencia) |
+| `GET /api/v1/elecciones/{clave}/cortes` | Cortes publicados |
+| `GET /api/v1/elecciones/{clave}/cortes/{id}/resumen` | Indicadores del resumen 18.5 |
+| `GET /api/v1/elecciones/{clave}/resultados` | Agregados (`?nivel=`, `?distrito=`, `?municipio=`, `?corte=`) |
+| `GET /api/v1/elecciones/{clave}/actas/{claveActa}` | Snapshot congelado del acta + hash |
+| `GET /api/v1/elecciones/{clave}/actas/{claveActa}/imagen` | Imagen verificada contra el hash del snapshot |
+| `GET /api/v1/elecciones/{clave}/descargas` · `GET /api/v1/descargas/{id}` | Archivos del paquete con verificación SHA-256 |
+
+Configuración: `PREP_SIMULADO` (marca visible de datos sintéticos en snapshots,
+LEEME y CSV — default `true` en desarrollo), `PREP_PUBLICACION_DISK` (`private`,
+fuera del webroot) y `PREP_API_CACHE_TTL`.
+
+> **Nota ABIERTO-06:** la estructura interna del 18.5 (columnas dinámicas de
+> votos y orden exacto) es **provisional** hasta conseguir el anexo completo del
+> RE y ratificarlo contra el formato oficial (CP-11). La nomenclatura de ZIP y
+> los campos núcleo siguen el LEEME del paquete de prueba.
 
 ## Calidad y pruebas
 

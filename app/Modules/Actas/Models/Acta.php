@@ -46,6 +46,10 @@ use Illuminate\Support\Carbon;
  */
 class Acta extends Model
 {
+    public const TIPO_MR = 'MR';
+
+    public const TIPO_RP = 'RP';
+
     public const ESTADO_ESPERADA = 'esperada';
 
     public const ESTADO_ACOPIADA = 'acopiada';

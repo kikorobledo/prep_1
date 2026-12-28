@@ -38,6 +38,17 @@ return [
             'report' => false,
         ],
 
+        // Disk privado de operación PREP (Fase 2/3): imágenes de acta y
+        // paquetes de publicación 18.5. Fuera del webroot (RD-015); las
+        // descargas pasan por controladores autorizados con verificación de
+        // hash SHA-256.
+        'private' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private'),
+            'throw' => true,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

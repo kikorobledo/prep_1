@@ -68,10 +68,23 @@
                 </p>
             </a>
 
-            <div class="rounded-xl border border-dashed border-neutral-300 p-5 dark:border-neutral-600">
-                <h2 class="font-medium text-neutral-400 dark:text-neutral-500">Publicación y cortes</h2>
-                <p class="mt-1 text-sm text-neutral-400 dark:text-neutral-500">Fase 3 — pipeline, Formato 18.5 y API pública.</p>
-            </div>
+            @if (auth()->user()->segUsuario?->tienePermiso('publicacion.ejecutar'))
+                <a href="{{ route('backoffice.publicacion.index') }}"
+                   class="rounded-xl border border-neutral-200 p-5 transition hover:border-neutral-300 dark:border-neutral-700 dark:hover:border-neutral-600">
+                    <h2 class="font-medium text-neutral-900 dark:text-white">Publicación y cortes</h2>
+                    <p class="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+                        Pipeline de publicación, paquete 18.5 con hashes y API pública.
+                    </p>
+                </a>
+            @else
+                <a href="{{ route('backoffice.publicacion.index') }}"
+                   class="rounded-xl border border-neutral-200 p-5 transition hover:border-neutral-300 dark:border-neutral-700 dark:hover:border-neutral-600">
+                    <h2 class="font-medium text-neutral-900 dark:text-white">Publicación y cortes</h2>
+                    <p class="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+                        Consulta de cortes publicados (Fase 3).
+                    </p>
+                </a>
+            @endif
         </div>
 
         @if (auth()->user()?->segUsuario)

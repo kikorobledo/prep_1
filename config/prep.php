@@ -37,4 +37,34 @@ return [
     // Sede CATD del ambiente (en producción: sede real de cada consejo).
     'catd_sede' => env('PREP_CATD_SEDE', 'sintetico'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Datos simulados (RD-059/RD-063)
+    |--------------------------------------------------------------------------
+    |
+    | En desarrollo/QA todos los datos son SINTÉTICOS y se marcan de forma
+    | visible (snapshots, LEEME 18.5, CSV). En producción debe ser false.
+    |
+    */
+
+    'simulado' => env('PREP_SIMULADO', true),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Publicación (Fase 3, Gate 3)
+    |--------------------------------------------------------------------------
+    */
+
+    'publicacion' => [
+        // Disk fuera del webroot para paquetes 18.5 (descargas autorizadas).
+        'disk' => env('PREP_PUBLICACION_DISK', 'private'),
+
+        // TTL de caché de la API pública (segundos).
+        'cache_ttl' => env('PREP_API_CACHE_TTL', 300),
+
+        // En jornada electoral: scheduler cada 20 min (≥3 cortes/hora, PTO).
+        // Habilitar SOLO el día de la jornada con acuerdo del Consejo.
+        'programar_cortes' => env('PREP_PROGRAMAR_CORTES', false),
+    ],
+
 ];
