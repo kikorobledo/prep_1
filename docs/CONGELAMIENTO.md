@@ -45,6 +45,7 @@ Checklist del `.env` de producción (fuente: `.env.example`):
 | `PREP_SIMULADO` | `false` | **obligatorio**; desactiva simulacros y quita marcas de demo |
 | `PREP_PROGRAMAR_CORTES` | `false` → `true` solo jornada | con acuerdo del Consejo General |
 | `PREP_PUBLICACION_DISK` | disk privado fuera del webroot | RD-015 |
+| `CACHE_STORE` | `database` o `redis` | **conservar la whitelist `serializable_classes` de `config/cache.php`**: sin ella el store devuelve `__PHP_Incomplete_Class` en cada acierto de caché y portal/API v1 fallan (500) desde la segunda petición |
 | Secretos (`APP_KEY`, DB, tokens) | vault institucional | nunca en repo ni en logs |
 | `SESSION_*`, `CACHE_*`, `QUEUE_*` | stores internos IEM | con respaldos |
 
@@ -61,6 +62,10 @@ Cambios de configuración post-congelamiento: como corrección crítica (§1).
    php artisan sistema:salud                  # global OK (triggers/vistas/disco)
    php artisan prep:verificar-hashes --muestra=200
    ```
+   Comprobación manual adicional: abrir portal y API pública **dos veces**
+   (primer request = miss de caché, segundo = acierto) — ambas deben responder
+   200; un 500 en el acierto indica que falta la whitelist
+   `serializable_classes` (`config/cache.php`).
 4. **Ensayo general automatizado** (ciclo completo con veredicto):
    ```bash
    php artisan prep:ensayo-general --eleccion=GUB

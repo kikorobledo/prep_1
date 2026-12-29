@@ -48,6 +48,13 @@ ayuntamientos).
     no-nuevos-cortes) y pre-informe de jornada (`prep:informe-jornada`,
     insumo del post-mortem). Centro de monitoreo y cortes: Fases 6–7.
     Pendientes externos: jornada real, post-mortem final, UAT/pentest IEM.
+  - **Interfaz de usuario completada (post-Fase 8):** backoffice y portal
+    migrados a componentes **Flux UI (free + Pro)** — sidebar de navegación
+    por permisos, `card`/`badge`/`callout`/formularios/`table`/`pagination`
+    y `flux:timeline` (Pro) para la cadena de custodia. Incluye fix crítico
+    de caché (`serializable_classes`): el default seguro de Laravel 13
+    rompía portal y API (500) en cada acierto de caché con store
+    `database`/`redis`. Suite: **192 pruebas**. Ver §Interfaz de usuario.
   - Ver `docs/DESVIACIONES_MYSQL.md` para la adaptación del DDL PostgreSQL a MySQL.
 
 El sistema cubre el ciclo completo del PREP: recepción y acopio de actas en CATD,
@@ -63,7 +70,7 @@ además del portal público de resultados y una API pública de solo lectura.
 | Capa | Tecnología |
 |---|---|
 | Backend / Framework | Laravel 13 · PHP 8.3+ (objetivo institucional 8.6+) |
-| Frontend | Livewire 4 + Flux UI · Tailwind CSS 4 · Alpine.js · Vite |
+| Frontend | Livewire 4 + **Flux UI (free + Pro)** · Tailwind CSS 4 · Alpine.js · Vite · Blaze (optimizador de componentes Blade) |
 | Autenticación | Laravel Fortify · `@laravel/passkeys` |
 | Base de datos (desarrollo) | MySQL 8.4 — meta de producción/QA **PostgreSQL 16+** (DDL en `AGENTS/`; ver `docs/DESVIACIONES_MYSQL.md`) |
 | Colas / caché (objetivo) | Redis + Laravel Horizon |
@@ -386,6 +393,47 @@ php artisan prep:informe-jornada --guardar
 Tras el cierre, `prep:corte` rechaza cortes nuevos para la elección (guard
 sobre auditoría); la reapertura requiere acuerdo del Consejo General y queda
 fuera del sistema. Procedimiento completo: `docs/RUNBOOK.md` §3.3.
+
+### Interfaz de usuario — Flux UI (free + Pro)
+
+Toda la aplicación usa **Flux UI** (`livewire/flux` + `livewire/flux-pro`,
+componentes Livewire/Alpine sobre Tailwind 4; `livewire/blaze` optimiza los
+componentes Blade en compilación).
+
+**Backoffice** (shell autenticado):
+
+- Layout `x-layouts::app` → `flux:sidebar` con **navegación por grupos y
+  permisos** (Operación PREP, Publicación, Público) + `flux:main`.
+- Componentes free: `card`, `heading`/`subheading`, `text`, `badge`,
+  `callout` (flash y banners `[SIMULADO]`), `button`, `input`, `select`,
+  `textarea`, `radio.group`, `table` (+`columns`/`rows`/`cell`), `pagination`,
+  `link`, `dropdown`/`menu` (menú de usuario).
+- Componente Pro: **`flux:timeline`** para la cadena de custodia del acta
+  (eventos append-only con hash encadenado).
+- Formularios POST/GET clásicos (controladores): `flux:input`/`select`
+  renderizan HTML nativo con `name` — sin Livewire en el ciclo operativo.
+- Partial compartido `backoffice/partials/estado-acta` (badge por estado de
+  la máquina de estados) y `backoffice/partials/flash` (callouts).
+
+**Portal público**: conserva su shell propio (banner `[SIMULADO]`, toggle de
+tema, skip-link) y usa solo componentes de **display** de Flux (`heading`
+con `level`, `card`, `badge`, `button`, `link`, `table`, `text`,
+`pagination`) — no carga `@fluxScripts`, por lo que ningún componente
+interactivo (dropdown/modal/select-JS) debe usarse ahí. La accesibilidad del
+Gate 4 se preserva: `caption`/`th scope` en tablas y jerarquía de headings.
+
+**Iconos**: subset de Heroicons empaquetado con Flux — verificar que el
+nombre exista en `vendor/livewire/flux/stubs/resources/views/flux/icon/`
+(`clipboard-check` y `heart-pulse` NO existen; usar
+`clipboard-document-check` y `shield-check`).
+
+**Caché y UI**: portal y API v1 cachean modelos; el store `database`/`redis`
+exige la whitelist `serializable_classes` de `config/cache.php` (ver
+§Seguridad y datos) o devuelven `__PHP_Incomplete_Class` en cada acierto.
+
+**Candidates Pro para el futuro**: `flux:chart` (dashboard — requiere
+controlador de datos), `flux:date-picker` (filtros), `flux:kanban` (colas),
+`flux:command` (búsqueda rápida).
 
 ## Calidad y pruebas
 

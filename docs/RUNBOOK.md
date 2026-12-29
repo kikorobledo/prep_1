@@ -137,6 +137,7 @@ php artisan sanctum:prune-expired      # poda vencidos
 | Conciliación falla tras corte | bug o dato inconsistente en oltp | NO editar pub; recalcular origen y generar nuevo corte; escalar con evidencia |
 | Ingesta responde 401/403 | token expirado/revocado o ability incorrecta | reemitir token (sección 6) |
 | Disco `private` sin escritura | espacio/permisos | liberar espacio; verificar montaje fuera del webroot (RD-015) |
+| Portal/API v1 da 500 solo en peticiones repetidas | acierto de caché con clases no autorizadas (`__PHP_Incomplete_Class`) | verificar `serializable_classes` en `config/cache.php` (whitelist de modelos cacheados) y `php artisan cache:clear`; no poner `false` ni `true` |
 
 Toda incidencia operativa se registra en el módulo Incidencias del backoffice
 (y en la bitácora de jornada) con trazabilidad de auditoría (RD-003).

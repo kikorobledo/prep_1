@@ -23,7 +23,7 @@ documento externo no incluido en el repo).
 | H-07 | Hallazgo de presentación/capa editorial | ✅ Atendido (Fase 4) | Portal público (idítem H-03). *(Descripción exacta: cotejar informe v3.0.)* |
 | H-08 | *(no detallado en el repo — cotejar con informe v3.0)* | ⏳ Pendiente de cotejo | — |
 | H-09 | *(no detallado en el repo — cotejar con informe v3.0)* | ⏳ Pendiente de cotejo | — |
-| H-10 | Seguridad de infraestructura/API/carga no evaluada | 🔧 Baseline Fase 5–6; cierre con pentest Fase 6 (externo) | Fase 5: cabeceras de seguridad (RD-074), rate limiting API/ingesta (RD-073), MFA roles críticos, separación de funciones, tokens de servicio con ability/expiración (RD-056), inmutabilidad por trigger, hashes SHA-256 verificables, errores sin filtración (RD-077), suite `SeguridadTest`. Fase 6: monitoreo de salud (`sistema:salud`, `/backoffice/salud`), verificación programada de hashes con detección de corrupción, poda de tokens, runbook operativo (`docs/RUNBOOK.md`). Pentest autorizado y pruebas de carga en ambiente QA: Fase 6 (RD-088) — pendiente externo. |
+| H-10 | Seguridad de infraestructura/API/carga no evaluada | 🔧 Baseline Fase 5–6; cierre con pentest Fase 6 (externo) | Fase 5: cabeceras de seguridad (RD-074), rate limiting API/ingesta (RD-073), MFA roles críticos, separación de funciones, tokens de servicio con ability/expiración (RD-056), inmutabilidad por trigger, hashes SHA-256 verificables, errores sin filtración (RD-077), suite `SeguridadTest`. Fase 6: monitoreo de salud (`sistema:salud`, `/backoffice/salud`), verificación programada de hashes con detección de corrupción, poda de tokens, runbook operativo (`docs/RUNBOOK.md`). Pentest autorizado y pruebas de carga en ambiente QA: Fase 6 (RD-088) — pendiente externo. Post-Fase 8: whitelist `serializable_classes` de caché (conserva la protección anti gadget-chain y corrige 500 en aciertos de caché de portal/API; `CacheSerializationTest`). |
 
 ## Hallazgos DB (modelo de datos)
 
@@ -46,11 +46,11 @@ documento externo no incluido en el repo).
 | CP-04 MR/RP diputaciones | ✅ | `PublicacionCorteTest::test_diputaciones_sepura_mr_y_rp_sin_duplicacion` + portal (distrito MR / entidad MR+RP). |
 | CP-05 Ventajas territoriales | ⏳ Pendiente Fase 4+ | Vista de ventajas por distrito/municipio no implementada (requiere catálogos reales; planeada con mapas). |
 | CP-06 Porcentajes truncados | ✅ | `PublicacionCorteTest::test_porcentajes_se_truncan_no_redondean` + prueba de portal distinguible. |
-| CP-07 Totales CSV vs pantalla | ⏳ Parcial | Conciliación interna (`ConciliacionService` + `prep:conciliar`) en verde; contra CSV de referencia del prototipo pendientes los CSV del expediente. |
+| CP-07 Totales CSV vs pantalla | ⏳ Parcial | Conciliación interna (`ConciliacionService` + `prep:conciliar`) y externa vía simulacro (paquete de referencia sintético + `simulacion:conciliar`, Fase 6) en verde; contra los CSV del prototipo pendientes los CSV del expediente (externo, Secretaría Técnica). |
 | CP-08 Contabilización | ✅ | `ContabilizacionValidacionTest` + regla CONTABILIZADA=1 en agregados/portal. |
 | CP-09 Captura redundante | ✅ | `CapturaRedundanteTest`, `FlujoCapturaRedundanteTest`, `RpSoloCasillasEspecialesTest` + trigger ceguedad. |
 | CP-10 Publicación inmutable | ✅ | `SnapshotInmutableTest` (modelo + trigger) + guards. |
 | CP-11 Formato 18.5 | ✅ (estructura provisional) | `Exportacion185Test`; ABIERTO-06: ratificar contra anexo oficial del RE. |
-| CP-12 Seguridad y continuidad | 🔧 Parcial | Baseline Fase 5 (`SeguridadTest`, cabeceras, rate limits, MFA, tokens); pentest + respaldos restaurables: Fase 6. |
+| CP-12 Seguridad y continuidad | 🔧 Parcial | Baseline Fase 5–6 (`SeguridadTest`, cabeceras, rate limits, MFA, tokens, salud, hashes) + whitelist `serializable_classes` de caché anti gadget-chain (fix post-Fase 8, `CacheSerializationTest`); pentest + restauración real de respaldos: pendientes externos IEM. |
 
-*Actualizado en Fase 5 ( Gate 5 ). Ver `docs/INFORME_PRUEBAS_FASE5.md` para el detalle de pruebas ejecutadas.*
+*Actualizado tras la Fase 8 y la migración de UI a Flux UI (suite 192 pruebas). Ver `docs/INFORME_PRUEBAS_FASE5.md` y `docs/INFORME_PRUEBAS_FASE6.md` para el detalle de pruebas ejecutadas.*

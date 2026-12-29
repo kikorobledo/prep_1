@@ -28,7 +28,7 @@ Información y COTAPREP (ver bloque de firmas).
 
 | Ítem | Estado | Evidencia |
 |---|---|---|
-| Suite verde | ✅ | `composer test`: 183 pruebas / Pint / PHPStan nivel 7 (0 errores) |
+| Suite verde | ✅ | `composer test`: 192 pruebas / Pint / PHPStan nivel 7 (0 errores) |
 | CI por PR (RD-036) | 🔧 | Workflow en `.github/` (pruebas, SAST, dependencias, secretos); habilitación en GitHub IEM: ⏳ |
 | Pruebas de carga (k6) | ⏳ | Script listo; ejecución en ambiente QA IEM (RD-088) |
 | E2E Playwright | ⏳ | Pendiente (recorridos portal/backoffice en QA) |
