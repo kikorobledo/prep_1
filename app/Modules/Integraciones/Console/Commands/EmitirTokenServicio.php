@@ -29,7 +29,7 @@ class EmitirTokenServicio extends Command
     public function handle(): int
     {
         $nombre = (string) $this->argument('nombre');
-        $dias = (int) ($this->option('dias') ?: config('prep.ingesta.token_dias', 365));
+        $dias = (int) ($this->input->getOption('dias') ?: config('prep.ingesta.token_dias', 365));
 
         if ($dias < 1) {
             $this->error('Los días de expiración deben ser >= 1.');

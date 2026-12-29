@@ -28,7 +28,7 @@ class SimulacionCorte extends Command
 
     public function handle(SimulacionService $simulacion, ConciliacionService $conciliacion): int
     {
-        $clave = (string) $this->option('eleccion');
+        $clave = (string) $this->input->getOption('eleccion');
         $eleccion = Eleccion::query()->where('clave', $clave)->first();
 
         if ($eleccion === null) {

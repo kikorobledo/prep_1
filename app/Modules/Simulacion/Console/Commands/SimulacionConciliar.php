@@ -37,8 +37,8 @@ class SimulacionConciliar extends Command
             return self::FAILURE;
         }
 
-        $clave = (string) ($corte->eleccion->clave ?? $this->option('eleccion'));
-        $referencia = (string) $this->option('referencia');
+        $clave = (string) ($corte->eleccion->clave ?? $this->input->getOption('eleccion'));
+        $referencia = (string) $this->input->getOption('referencia');
 
         if ($referencia === '') {
             $referencia = $this->resolverReferencia($simulacion, $clave);
@@ -83,7 +83,7 @@ class SimulacionConciliar extends Command
         if ($id = $this->option('corte')) {
             $query->where('id', (int) $id);
         } else {
-            $eleccion = Eleccion::query()->where('clave', (string) $this->option('eleccion'))->first();
+            $eleccion = Eleccion::query()->where('clave', (string) $this->input->getOption('eleccion'))->first();
             $query->where('election_id', $eleccion?->id)
                 ->where('estado', CortePublicacion::ESTADO_PUBLICADO)
                 ->orderByDesc('numero_corte')

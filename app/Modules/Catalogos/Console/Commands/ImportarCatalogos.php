@@ -45,8 +45,8 @@ class ImportarCatalogos extends Command
     {
         $recurso = (string) $this->argument('recurso');
         $archivo = (string) $this->argument('archivo');
-        $entidadId = (int) $this->option('entidad');
-        $dryRun = (bool) $this->option('dry-run');
+        $entidadId = (int) $this->input->getOption('entidad');
+        $dryRun = (bool) $this->input->getOption('dry-run');
 
         if (! in_array($recurso, ['municipios', 'distritos', 'secciones', 'casillas'], true)) {
             $this->error("Recurso desconocido: {$recurso}. Disponibles: municipios, distritos, secciones, casillas.");

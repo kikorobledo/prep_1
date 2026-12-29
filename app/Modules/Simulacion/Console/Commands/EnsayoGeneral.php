@@ -44,7 +44,7 @@ class EnsayoGeneral extends Command
         ConciliacionService $conciliacion,
         SaludService $salud,
     ): int {
-        $clave = (string) $this->option('eleccion');
+        $clave = (string) $this->input->getOption('eleccion');
         $pasos = [];
 
         $eleccion = Eleccion::query()->where('clave', $clave)->first();

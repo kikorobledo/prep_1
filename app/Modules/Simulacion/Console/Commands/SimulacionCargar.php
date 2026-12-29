@@ -27,7 +27,7 @@ class SimulacionCargar extends Command
 
     public function handle(SimulacionService $simulacion): int
     {
-        $archivo = (string) $this->option('archivo');
+        $archivo = (string) $this->input->getOption('archivo');
 
         if ($archivo === '') {
             $this->error('Indica --archivo=ruta/del/paquete.zip (o .csv).');
@@ -35,7 +35,7 @@ class SimulacionCargar extends Command
             return self::FAILURE;
         }
 
-        $clave = (string) $this->option('eleccion');
+        $clave = (string) $this->input->getOption('eleccion');
         $eleccion = Eleccion::query()->where('clave', $clave)->first();
 
         if ($eleccion === null) {

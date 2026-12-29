@@ -30,7 +30,7 @@ class GenerarCorteCommand extends Command
     {
         $claves = $this->option('todos')
             ? [Eleccion::GUBERNATURA, Eleccion::DIPUTACIONES, Eleccion::AYUNTAMIENTOS]
-            : [$this->option('eleccion')];
+            : [(string) $this->input->getOption('eleccion')];
 
         $fallidas = 0;
 
