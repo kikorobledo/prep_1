@@ -11,23 +11,69 @@
             </flux:sidebar.header>
 
             <flux:sidebar.nav>
-                <flux:sidebar.group :heading="__('Platform')" class="grid">
+                <flux:sidebar.group :heading="__('Plataforma')" class="grid">
                     <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
                 </flux:sidebar.group>
-            </flux:sidebar.nav>
 
-            <flux:spacer />
+                @php($usuarioSidebar = auth()->user()?->segUsuario)
 
-            <flux:sidebar.nav>
-                <flux:sidebar.item icon="folder-git-2" href="https://github.com/laravel/livewire-starter-kit" target="_blank">
-                    {{ __('Repository') }}
-                </flux:sidebar.item>
+                @if ($usuarioSidebar !== null && $usuarioSidebar->activo)
+                    <flux:sidebar.group :heading="__('Operación PREP')" class="grid">
+                        @if ($usuarioSidebar->tienePermiso('actas.consultar'))
+                            <flux:sidebar.item icon="document-text" :href="route('backoffice.actas.index')" :current="request()->routeIs('backoffice.actas.*')" wire:navigate>
+                                {{ __('Actas') }}
+                            </flux:sidebar.item>
 
-                <flux:sidebar.item icon="book-open-text" href="https://laravel.com/docs/starter-kits#livewire" target="_blank">
-                    {{ __('Documentation') }}
-                </flux:sidebar.item>
+                            <flux:sidebar.item icon="exclamation-triangle" :href="route('backoffice.incidencias.index')" :current="request()->routeIs('backoffice.incidencias.*')" wire:navigate>
+                                {{ __('Incidencias') }}
+                            </flux:sidebar.item>
+                        @endif
+
+                        @if ($usuarioSidebar->tienePermiso('acopio.ejecutar'))
+                            <flux:sidebar.item icon="archive-box" :href="route('backoffice.acopio.formulario')" :current="request()->routeIs('backoffice.acopio.*')" wire:navigate>
+                                {{ __('Acopio CATD') }}
+                            </flux:sidebar.item>
+                        @endif
+
+                        @if ($usuarioSidebar->tienePermiso('captura.ejecutar'))
+                            <flux:sidebar.item icon="pencil-square" :href="route('backoffice.captura.cola')" :current="request()->routeIs('backoffice.captura.*')" wire:navigate>
+                                {{ __('Captura') }}
+                            </flux:sidebar.item>
+                        @endif
+
+                        @if ($usuarioSidebar->tienePermiso('validacion.ejecutar'))
+                            <flux:sidebar.item icon="clipboard-document-check" :href="route('backoffice.validacion.cola')" :current="request()->routeIs('backoffice.validacion.*')" wire:navigate>
+                                {{ __('Validación') }}
+                            </flux:sidebar.item>
+                        @endif
+                    </flux:sidebar.group>
+
+                    <flux:sidebar.group :heading="__('Publicación')" class="grid">
+                        <flux:sidebar.item icon="rocket-launch" :href="route('backoffice.publicacion.index')" :current="request()->routeIs('backoffice.publicacion.*')" wire:navigate>
+                            {{ __('Publicación y cortes') }}
+                        </flux:sidebar.item>
+
+                        <flux:sidebar.item icon="map-pin" :href="route('backoffice.catalogos.cobertura')" :current="request()->routeIs('backoffice.catalogos.cobertura')" wire:navigate>
+                            {{ __('Cobertura territorial') }}
+                        </flux:sidebar.item>
+
+                        @if ($usuarioSidebar->tienePermiso('operacion.monitoreo'))
+                            <flux:sidebar.item icon="shield-check" :href="route('backoffice.salud')" :current="request()->routeIs('backoffice.salud')" wire:navigate>
+                                {{ __('Salud del sistema') }}
+                            </flux:sidebar.item>
+                        @endif
+                    </flux:sidebar.group>
+
+                    <flux:spacer />
+
+                    <flux:sidebar.group :heading="__('Público')" class="grid">
+                        <flux:sidebar.item icon="globe-alt" :href="url('/portal')" target="_blank">
+                            {{ __('Portal de resultados') }}
+                        </flux:sidebar.item>
+                    </flux:sidebar.group>
+                @endif
             </flux:sidebar.nav>
 
             <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />

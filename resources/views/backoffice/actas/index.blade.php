@@ -1,96 +1,96 @@
 <x-layouts::app title="Actas — Backoffice PREP">
     <div class="flex h-full w-full flex-1 flex-col gap-6 rounded-xl">
-        <header class="flex items-center justify-between">
+        <header class="flex flex-wrap items-center justify-between gap-3">
             <div>
-                <h1 class="text-2xl font-semibold text-neutral-900 dark:text-white">Actas PREP</h1>
-                <p class="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+                <flux:heading size="xl">Actas PREP</flux:heading>
+                <flux:subheading>
                     Ciclo de vida de las actas: acopio → digitalización → captura → verificación → validación → publicación.
-                </p>
+                </flux:subheading>
             </div>
-            <a href="{{ route('backoffice.acopio.formulario') }}"
-               class="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900">
-                Recibir acta (acopio CATD)
-            </a>
+
+            @if (auth()->user()->segUsuario?->tienePermiso('acopio.ejecutar'))
+                <flux:button variant="primary" icon="archive-box" :href="route('backoffice.acopio.formulario')" wire:navigate>
+                    {{ __('Recibir acta (acopio CATD)') }}
+                </flux:button>
+            @endif
         </header>
 
         @include('backoffice.partials.flash')
 
         <form method="GET" class="flex flex-wrap items-end gap-3">
-            <div>
-                <label class="mb-1 block text-xs font-medium text-neutral-500">Elección</label>
-                <select name="eleccion" class="rounded-lg border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-600 dark:bg-neutral-800">
-                    <option value="">Todas</option>
-                    @foreach ($elecciones as $eleccion)
-                        <option value="{{ $eleccion->id }}" @selected(request('eleccion') == $eleccion->id)>{{ $eleccion->nombre }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label class="mb-1 block text-xs font-medium text-neutral-500">Estado</label>
-                <select name="estado" class="rounded-lg border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-600 dark:bg-neutral-800">
-                    <option value="">Todos</option>
-                    @foreach ($estados as $estado)
-                        <option value="{{ $estado }}" @selected(request('estado') === $estado)>{{ $estado }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <button class="rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-100 dark:border-neutral-600 dark:hover:bg-neutral-800">
-                Filtrar
-            </button>
+            <flux:select name="eleccion" :label="__('Elección')" placeholder="{{ __('Todas') }}" class="w-56">
+                @foreach ($elecciones as $eleccion)
+                    <option value="{{ $eleccion->id }}" @selected(request('eleccion') == $eleccion->id)>{{ $eleccion->nombre }}</option>
+                @endforeach
+            </flux:select>
+
+            <flux:select name="estado" :label="__('Estado')" placeholder="{{ __('Todos') }}" class="w-56">
+                @foreach ($estados as $estado)
+                    <option value="{{ $estado }}" @selected(request('estado') === $estado)>{{ $estado }}</option>
+                @endforeach
+            </flux:select>
+
+            <flux:button type="submit" variant="outline" icon="funnel">
+                {{ __('Filtrar') }}
+            </flux:button>
         </form>
 
-        <div class="overflow-x-auto rounded-xl border border-neutral-200 dark:border-neutral-700">
-            <table class="w-full text-left text-sm">
-                <thead class="border-b border-neutral-200 bg-neutral-50 text-neutral-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
-                    <tr>
-                        <th class="px-4 py-2">Clave acta</th>
-                        <th class="px-4 py-2">Elección</th>
-                        <th class="px-4 py-2">Casilla</th>
-                        <th class="px-4 py-2">Tipo</th>
-                        <th class="px-4 py-2">Estado</th>
-                        <th class="px-4 py-2">Contabilizada</th>
-                        <th class="px-4 py-2">Acopio</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-neutral-200 dark:divide-neutral-700">
+        <div class="overflow-x-auto">
+            <flux:table>
+                <flux:table.columns>
+                    <flux:table.column>{{ __('Clave acta') }}</flux:table.column>
+                    <flux:table.column>{{ __('Elección') }}</flux:table.column>
+                    <flux:table.column>{{ __('Casilla') }}</flux:table.column>
+                    <flux:table.column>{{ __('Tipo') }}</flux:table.column>
+                    <flux:table.column>{{ __('Estado') }}</flux:table.column>
+                    <flux:table.column>{{ __('Contabilizada') }}</flux:table.column>
+                    <flux:table.column>{{ __('Acopio') }}</flux:table.column>
+                </flux:table.columns>
+
+                <flux:table.rows>
                     @forelse ($actas as $acta)
-                        <tr class="hover:bg-neutral-50 dark:hover:bg-neutral-800">
-                            <td class="px-4 py-2">
-                                <a href="{{ route('backoffice.actas.detalle', $acta) }}" class="font-mono text-xs text-blue-700 hover:underline dark:text-blue-300">
+                        <flux:table.row :key="$acta->id">
+                            <flux:table.cell>
+                                <flux:link :href="route('backoffice.actas.detalle', $acta)" class="font-mono text-xs">
                                     {{ $acta->clave_acta }}
-                                </a>
+                                </flux:link>
+
                                 @if ($acta->esFueraDeCatalogo())
-                                    <span class="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:bg-amber-900 dark:text-amber-200">fuera de catálogo</span>
+                                    <flux:badge color="amber" size="sm" class="ms-1">{{ __('fuera de catálogo') }}</flux:badge>
                                 @endif
-                            </td>
-                            <td class="px-4 py-2">{{ $acta->eleccion?->clave }}</td>
-                            <td class="px-4 py-2 font-mono text-xs">{{ $acta->casilla?->clave_casilla ?? '—' }}</td>
-                            <td class="px-4 py-2">{{ $acta->tipo_acta }}</td>
-                            <td class="px-4 py-2">
-                                <span class="rounded-full bg-neutral-100 px-2 py-0.5 text-xs dark:bg-neutral-700">{{ $acta->estado }}</span>
-                            </td>
-                            <td class="px-4 py-2">
+                            </flux:table.cell>
+                            <flux:table.cell>{{ $acta->eleccion?->clave }}</flux:table.cell>
+                            <flux:table.cell class="font-mono text-xs">{{ $acta->casilla?->clave_casilla ?? '—' }}</flux:table.cell>
+                            <flux:table.cell>{{ $acta->tipo_acta }}</flux:table.cell>
+                            <flux:table.cell>
+                                @include('backoffice.partials.estado-acta', ['estado' => $acta->estado])
+                            </flux:table.cell>
+                            <flux:table.cell>
                                 @if ($acta->contabilizada === null)
-                                    <span class="text-neutral-400">pendiente</span>
+                                    <flux:text class="text-xs">{{ __('pendiente') }}</flux:text>
                                 @else
-                                    <span class="{{ $acta->contabilizada ? 'text-green-700 dark:text-green-300' : 'text-red-700 dark:text-red-300' }}">
-                                        {{ $acta->contabilizada ? 'SÍ' : 'NO' }}
-                                    </span>
+                                    <flux:badge :color="$acta->contabilizada ? 'green' : 'red'" size="sm">
+                                        {{ $acta->contabilizada ? __('SÍ') : __('NO') }}
+                                    </flux:badge>
                                 @endif
-                            </td>
-                            <td class="px-4 py-2 text-xs text-neutral-500">{{ $acta->fecha_acopio?->format('d-m-Y H:i') ?? '—' }}</td>
-                        </tr>
+                            </flux:table.cell>
+                            <flux:table.cell>
+                                <flux:text class="text-xs">{{ $acta->fecha_acopio?->format('d-m-Y H:i') ?? '—' }}</flux:text>
+                            </flux:table.cell>
+                        </flux:table.row>
                     @empty
-                        <tr>
-                            <td colspan="7" class="px-4 py-6 text-center text-neutral-500">
-                                Sin actas. Reciba la primera con «Recibir acta (acopio CATD)».
-                            </td>
-                        </tr>
+                        <flux:table.row>
+                            <flux:table.cell colspan="7">
+                                <flux:text class="py-4 text-center">
+                                    {{ __('Sin actas. Reciba la primera con «Recibir acta (acopio CATD)».') }}
+                                </flux:text>
+                            </flux:table.cell>
+                        </flux:table.row>
                     @endforelse
-                </tbody>
-            </table>
+                </flux:table.rows>
+            </flux:table>
         </div>
 
-        <div>{{ $actas->links() }}</div>
+        <flux:pagination :paginator="$actas" />
     </div>
 </x-layouts::app>

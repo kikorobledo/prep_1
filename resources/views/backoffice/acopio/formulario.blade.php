@@ -1,89 +1,85 @@
 <x-layouts::app title="Acopio CATD — Backoffice PREP">
     <div class="flex h-full w-full flex-1 flex-col gap-6 rounded-xl">
         <header>
-            <a href="{{ route('backoffice.actas.index') }}" class="text-sm text-blue-700 hover:underline dark:text-blue-300">← Actas</a>
-            <h1 class="mt-1 text-2xl font-semibold text-neutral-900 dark:text-white">Recepción y acopio (CATD)</h1>
-            <p class="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-                Registro de actas recibidas con fecha y hora (Bitácora de Acopio → oltp_eventos_trazabilidad).
-                El acta fuera de catálogo se publica con tratamiento separado (D-03/CP-08).
-            </p>
+            <flux:link :href="route('backoffice.actas.index')" icon="arrow-left" wire:navigate>
+                {{ __('Actas') }}
+            </flux:link>
+            <flux:heading size="xl" class="mt-1">{{ __('Recepción y acopio (CATD)') }}</flux:heading>
+            <flux:subheading>
+                {{ __('Registro de actas recibidas con fecha y hora (Bitácora de Acopio → oltp_eventos_trazabilidad). El acta fuera de catálogo se publica con tratamiento separado (D-03/CP-08).') }}
+            </flux:subheading>
         </header>
 
         @include('backoffice.partials.flash')
 
-        <form method="POST" action="{{ route('backoffice.acopio.guardar') }}" class="grid max-w-3xl gap-5 rounded-xl border border-neutral-200 p-5 dark:border-neutral-700">
-            @csrf
+        <form method="POST" action="{{ route('backoffice.acopio.guardar') }}">
+            <flux:card class="grid max-w-3xl gap-5">
+                @csrf
 
-            <fieldset>
-                <legend class="mb-2 text-sm font-medium">Modo de recepción</legend>
-                <label class="mr-6 text-sm">
-                    <input type="radio" name="modo" value="catalogo" checked onchange="document.getElementById('modo-catalogo').style.display='block';document.getElementById('modo-fuera').style.display='none';">
-                    Acta del catálogo (acta esperada)
-                </label>
-                <label class="text-sm">
-                    <input type="radio" name="modo" value="fuera_catalogo" onchange="document.getElementById('modo-catalogo').style.display='none';document.getElementById('modo-fuera').style.display='block';">
-                    Acta fuera de catálogo
-                </label>
-            </fieldset>
+                <div x-data="{ modo: '{{ old('modo', 'catalogo') }}' }">
+                    <flux:radio.group name="modo" x-model="modo" :label="__('Modo de recepción')">
+                        <flux:radio value="catalogo">{{ __('Acta del catálogo (acta esperada)') }}</flux:radio>
+                        <flux:radio value="fuera_catalogo">{{ __('Acta fuera de catálogo') }}</flux:radio>
+                    </flux:radio.group>
 
-            <div id="modo-catalogo">
-                <label class="mb-1 block text-sm font-medium">Acta esperada recibida</label>
-                <select name="acta_esperada_id" class="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-600 dark:bg-neutral-800">
-                    <option value="">— seleccione —</option>
-                    @foreach ($esperadas as $esperada)
-                        <option value="{{ $esperada->id }}">
-                            {{ $esperada->eleccion?->clave }} · {{ $esperada->tipo_acta }} · casilla {{ $esperada->casilla?->clave_casilla }}
-                            ({{ $esperada->casilla?->municipio?->nombre }})
-                        </option>
-                    @endforeach
-                </select>
-                @if ($esperadas->isEmpty())
-                    <p class="mt-1 text-xs text-neutral-500">
-                        No hay actas esperadas pendientes. El catálogo de actas esperadas se carga por ETL desde fuentes oficiales
-                        (o con el seed de simulación <code>php artisan db:seed --class=DemoOperativaSeeder</code> en desarrollo).
-                    </p>
-                @endif
-            </div>
-
-            <div id="modo-fuera" style="display:none" class="grid gap-3">
-                <div class="grid gap-3 sm:grid-cols-2">
-                    <div>
-                        <label class="mb-1 block text-sm font-medium">Elección</label>
-                        <select name="election_id" class="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-600 dark:bg-neutral-800">
-                            @foreach ($elecciones as $eleccion)
-                                <option value="{{ $eleccion->id }}">{{ $eleccion->nombre }}</option>
+                    <div x-show="modo === 'catalogo'" class="mt-3">
+                        <flux:select name="acta_esperada_id" :label="__('Acta esperada recibida')" placeholder="{{ __('— seleccione —') }}">
+                            @foreach ($esperadas as $esperada)
+                                <option value="{{ $esperada->id }}">
+                                    {{ $esperada->eleccion?->clave }} · {{ $esperada->tipo_acta }} · {{ __('casilla') }} {{ $esperada->casilla?->clave_casilla }}
+                                    ({{ $esperada->casilla?->municipio?->nombre }})
+                                </option>
                             @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label class="mb-1 block text-sm font-medium">Tipo de acta</label>
-                        <select name="tipo_acta" class="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-600 dark:bg-neutral-800">
-                            <option value="MR">MR</option>
-                            <option value="RP">RP</option>
-                        </select>
-                    </div>
-                </div>
-                <div>
-                    <label class="mb-1 block text-sm font-medium">Ubicación descriptiva (captura manual)</label>
-                    <input type="text" name="ubicacion_descriptiva" maxlength="500" placeholder="p. ej. Casilla no catalogada, ingreso por Villa Hidalgo…"
-                           class="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-600 dark:bg-neutral-800">
-                </div>
-                <div>
-                    <label class="mb-1 block text-sm font-medium">Observaciones</label>
-                    <textarea name="observaciones" maxlength="1000" rows="2" class="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-600 dark:bg-neutral-800"></textarea>
-                </div>
-            </div>
+                        </flux:select>
 
-            <div>
-                <label class="mb-1 block text-sm font-medium">Fecha y hora de acopio (opcional; por defecto ahora)</label>
-                <input type="datetime-local" name="fecha_acopio" class="rounded-lg border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-600 dark:bg-neutral-800">
-            </div>
+                        @if ($esperadas->isEmpty())
+                            <flux:text class="mt-1 text-xs">
+                                {{ __('No hay actas esperadas pendientes. El catálogo de actas esperadas se carga por ETL desde fuentes oficiales (o con el seed de simulación') }}
+                                <code>php artisan db:seed --class=DemoOperativaSeeder</code>
+                                {{ __('en desarrollo).') }}
+                            </flux:text>
+                        @endif
+                    </div>
 
-            <div>
-                <button class="rounded-lg bg-neutral-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900">
-                    Registrar acopio
-                </button>
-            </div>
+                    <div x-show="modo === 'fuera_catalogo'" x-cloak class="mt-3 grid gap-3">
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            <flux:select name="election_id" :label="__('Elección')">
+                                @foreach ($elecciones as $eleccion)
+                                    <option value="{{ $eleccion->id }}">{{ $eleccion->nombre }}</option>
+                                @endforeach
+                            </flux:select>
+
+                            <flux:select name="tipo_acta" :label="__('Tipo de acta')">
+                                <option value="MR">MR</option>
+                                <option value="RP">RP</option>
+                            </flux:select>
+                        </div>
+
+                        <flux:input
+                            name="ubicacion_descriptiva"
+                            :label="__('Ubicación descriptiva (captura manual)')"
+                            maxlength="500"
+                            :placeholder="__('p. ej. Casilla no catalogada, ingreso por Villa Hidalgo…')"
+                        />
+
+                        <flux:textarea name="observaciones" :label="__('Observaciones')" maxlength="1000" rows="2" />
+                    </div>
+                </div>
+
+                <flux:input
+                    type="datetime-local"
+                    name="fecha_acopio"
+                    :label="__('Fecha y hora de acopio')"
+                    :description="__('Opcional; por defecto ahora.')"
+                    class="max-w-64"
+                />
+
+                <div>
+                    <flux:button type="submit" variant="primary" icon="archive-box">
+                        {{ __('Registrar acopio') }}
+                    </flux:button>
+                </div>
+            </flux:card>
         </form>
     </div>
 </x-layouts::app>

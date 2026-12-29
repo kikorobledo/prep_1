@@ -1,240 +1,261 @@
 <x-layouts::app :title="'Acta '.$acta->clave_acta.' — Backoffice PREP'">
     <div class="flex h-full w-full flex-1 flex-col gap-6 rounded-xl">
         <header>
-            <a href="{{ route('backoffice.actas.index') }}" class="text-sm text-blue-700 hover:underline dark:text-blue-300">← Actas</a>
-            <h1 class="mt-1 font-mono text-xl font-semibold text-neutral-900 dark:text-white">{{ $acta->clave_acta }}</h1>
-            <p class="mt-1 text-sm text-neutral-500">
-                {{ $acta->eleccion?->nombre }} · tipo {{ $acta->tipo_acta }} ·
-                <span class="rounded-full bg-neutral-100 px-2 py-0.5 text-xs dark:bg-neutral-700">{{ $acta->estado }}</span>
+            <flux:link :href="route('backoffice.actas.index')" icon="arrow-left" wire:navigate>
+                {{ __('Actas') }}
+            </flux:link>
+            <flux:heading size="xl" class="mt-1 font-mono">{{ $acta->clave_acta }}</flux:heading>
+            <div class="mt-1 flex flex-wrap items-center gap-2">
+                <flux:text class="text-sm">
+                    {{ $acta->eleccion?->nombre }} · {{ __('tipo') }} {{ $acta->tipo_acta }}
+                </flux:text>
+                @include('backoffice.partials.estado-acta', ['estado' => $acta->estado])
                 @if ($acta->esFueraDeCatalogo())
-                    <span class="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900 dark:text-amber-200">fuera de catálogo (CP-08)</span>
+                    <flux:badge color="amber" size="sm">{{ __('fuera de catálogo (CP-08)') }}</flux:badge>
                 @endif
-            </p>
+            </div>
         </header>
 
         @include('backoffice.partials.flash')
 
         {{-- Identificación --}}
-        <section class="rounded-xl border border-neutral-200 p-5 dark:border-neutral-700">
-            <h2 class="mb-3 font-medium text-neutral-900 dark:text-white">Identificación</h2>
-            <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                <div><dt class="text-neutral-500">Casilla</dt><dd class="font-mono text-xs">{{ $acta->casilla?->clave_casilla ?? '—' }}</dd></div>
-                <div><dt class="text-neutral-500">Municipio</dt><dd>{{ $acta->casilla?->municipio?->nombre ?? '—' }}</dd></div>
-                <div><dt class="text-neutral-500">Distrito</dt><dd>{{ $acta->casilla?->distrito?->nombre ?? '—' }}</dd></div>
-                <div><dt class="text-neutral-500">Origen</dt><dd>{{ $acta->origen ?? '—' }}</dd></div>
-                <div><dt class="text-neutral-500">Fecha acopio</dt><dd>{{ $acta->fecha_acopio?->format('d-m-Y H:i') ?? '—' }}</dd></div>
-                <div><dt class="text-neutral-500">Lista nominal</dt><dd>{{ $acta->casilla?->lista_nominal ?? '—' }}</dd></div>
-                <div><dt class="text-neutral-500">Cotejada</dt><dd>{{ $acta->cotejada ?? 'sin informar' }}</dd></div>
+        <flux:card>
+            <flux:heading size="lg">{{ __('Identificación') }}</flux:heading>
+            <dl class="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                <div><dt class="text-zinc-500 dark:text-zinc-400">{{ __('Casilla') }}</dt><dd class="font-mono text-xs">{{ $acta->casilla?->clave_casilla ?? '—' }}</dd></div>
+                <div><dt class="text-zinc-500 dark:text-zinc-400">{{ __('Municipio') }}</dt><dd>{{ $acta->casilla?->municipio?->nombre ?? '—' }}</dd></div>
+                <div><dt class="text-zinc-500 dark:text-zinc-400">{{ __('Distrito') }}</dt><dd>{{ $acta->casilla?->distrito?->nombre ?? '—' }}</dd></div>
+                <div><dt class="text-zinc-500 dark:text-zinc-400">{{ __('Origen') }}</dt><dd>{{ $acta->origen ?? '—' }}</dd></div>
+                <div><dt class="text-zinc-500 dark:text-zinc-400">{{ __('Fecha acopio') }}</dt><dd>{{ $acta->fecha_acopio?->format('d-m-Y H:i') ?? '—' }}</dd></div>
+                <div><dt class="text-zinc-500 dark:text-zinc-400">{{ __('Lista nominal') }}</dt><dd>{{ $acta->casilla?->lista_nominal ?? '—' }}</dd></div>
+                <div><dt class="text-zinc-500 dark:text-zinc-400">{{ __('Cotejada') }}</dt><dd>{{ $acta->cotejada ?? __('sin informar') }}</dd></div>
                 <div>
-                    <dt class="text-neutral-500">Contabilizada</dt>
+                    <dt class="text-zinc-500 dark:text-zinc-400">{{ __('Contabilizada') }}</dt>
                     <dd>
                         @if ($acta->contabilizada === null)
-                            <span class="text-neutral-400">pendiente de validación</span>
+                            <flux:text class="text-xs">{{ __('pendiente de validación') }}</flux:text>
                         @else
-                            <strong class="{{ $acta->contabilizada ? 'text-green-700 dark:text-green-300' : 'text-red-700 dark:text-red-300' }}">
-                                {{ $acta->contabilizada ? 'SÍ' : 'NO' }}
-                            </strong>
+                            <flux:badge :color="$acta->contabilizada ? 'green' : 'red'" size="sm">
+                                {{ $acta->contabilizada ? __('SÍ') : __('NO') }}
+                            </flux:badge>
                             @if ($acta->motivo_no_contabilizacion)
-                                <span class="text-xs text-neutral-500">({{ $acta->motivo_no_contabilizacion }})</span>
+                                <flux:text class="text-xs">({{ $acta->motivo_no_contabilizacion }})</flux:text>
                             @endif
                         @endif
                     </dd>
                 </div>
                 @if ($acta->ubicacion_descriptiva)
                     <div class="sm:col-span-2">
-                        <dt class="text-neutral-500">Ubicación descriptiva (fuera de catálogo)</dt>
+                        <dt class="text-zinc-500 dark:text-zinc-400">{{ __('Ubicación descriptiva (fuera de catálogo)') }}</dt>
                         <dd>{{ $acta->ubicacion_descriptiva['descripcion'] ?? json_encode($acta->ubicacion_descriptiva) }}</dd>
                     </div>
                 @endif
                 @if ($acta->observaciones)
                     <div class="sm:col-span-2 lg:col-span-3">
-                        <dt class="text-neutral-500">Observaciones</dt>
+                        <dt class="text-zinc-500 dark:text-zinc-400">{{ __('Observaciones') }}</dt>
                         <dd>{{ $acta->observaciones }}</dd>
                     </div>
                 @endif
             </dl>
-        </section>
+        </flux:card>
 
         {{-- Cotejo (verificación) --}}
         @if (auth()->user()->segUsuario?->tienePermiso('verificacion.ejecutar'))
-            <section class="rounded-xl border border-neutral-200 p-5 dark:border-neutral-700">
-                <h2 class="mb-3 font-medium text-neutral-900 dark:text-white">Cotejo con el acta/imagen</h2>
-                <form method="POST" action="{{ route('backoffice.actas.cotejo', $acta) }}" class="flex items-center gap-3">
+            <flux:card>
+                <flux:heading size="lg">{{ __('Cotejo con el acta/imagen') }}</flux:heading>
+                <form method="POST" action="{{ route('backoffice.actas.cotejo', $acta) }}" class="mt-3 flex items-center gap-3">
                     @csrf
-                    <button name="cotejada" value="SI" class="rounded-lg bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-600">Cotejada: SÍ</button>
-                    <button name="cotejada" value="NO" class="rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-600">Cotejada: NO</button>
+                    <flux:button type="submit" name="cotejada" value="SI" variant="primary" icon="check-circle">
+                        {{ __('Cotejada: SÍ') }}
+                    </flux:button>
+                    <flux:button type="submit" name="cotejada" value="NO" variant="danger" icon="x-circle">
+                        {{ __('Cotejada: NO') }}
+                    </flux:button>
                 </form>
-            </section>
+            </flux:card>
         @endif
 
         {{-- Imágenes --}}
-        <section class="rounded-xl border border-neutral-200 p-5 dark:border-neutral-700">
-            <h2 class="mb-3 font-medium text-neutral-900 dark:text-white">Imágenes (SHA-256 por imagen — DB-05)</h2>
+        <flux:card>
+            <flux:heading size="lg">{{ __('Imágenes') }}</flux:heading>
+            <flux:text class="text-xs">{{ __('SHA-256 por imagen real (DB-05)') }}</flux:text>
 
             @if (auth()->user()->segUsuario?->tienePermiso('acopio.ejecutar'))
-                <form method="POST" action="{{ route('backoffice.actas.imagen.store', $acta) }}" enctype="multipart/form-data" class="mb-4 flex flex-wrap items-end gap-3">
+                <form method="POST" action="{{ route('backoffice.actas.imagen.store', $acta) }}" enctype="multipart/form-data"
+                      class="mt-4 flex flex-wrap items-end gap-3">
                     @csrf
-                    <div>
-                        <label class="mb-1 block text-xs font-medium text-neutral-500">Archivo (PNG/JPEG/TIFF)</label>
-                        <input type="file" name="archivo" required class="block text-sm">
-                    </div>
-                    <div>
-                        <label class="mb-1 block text-xs font-medium text-neutral-500">Origen</label>
-                        <select name="origen" class="rounded-lg border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-600 dark:bg-neutral-800">
-                            <option value="CATD">CATD</option>
-                            <option value="Casilla">Casilla</option>
-                            <option value="PREP_Casilla">PREP Casilla</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="mb-1 block text-xs font-medium text-neutral-500">Calidad (1-5)</label>
-                        <input type="number" name="calidad" min="1" max="5" class="w-20 rounded-lg border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-600 dark:bg-neutral-800">
-                    </div>
-                    <button class="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900">
-                        Registrar imagen
-                    </button>
+                    <flux:input type="file" name="archivo" :label="__('Archivo (PNG/JPEG/TIFF)')" required class="w-72" />
+                    <flux:select name="origen" :label="__('Origen')" class="w-44">
+                        <option value="CATD">CATD</option>
+                        <option value="Casilla">{{ __('Casilla') }}</option>
+                        <option value="PREP_Casilla">PREP {{ __('Casilla') }}</option>
+                    </flux:select>
+                    <flux:input type="number" name="calidad" :label="__('Calidad (1-5)')" min="1" max="5" class="w-28" />
+                    <flux:button type="submit" variant="primary" icon="photo">
+                        {{ __('Registrar imagen') }}
+                    </flux:button>
                 </form>
             @endif
 
-            <ul class="space-y-2 text-sm">
+            <ul class="mt-4 space-y-2">
                 @forelse ($imagenes as $imagen)
-                    <li class="flex flex-wrap items-center gap-3 rounded-lg border border-neutral-200 px-3 py-2 dark:border-neutral-700">
-                        <span class="font-medium">v{{ $imagen->version }}</span>
+                    <li class="flex flex-wrap items-center gap-3 rounded-lg border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-700">
+                        <flux:badge size="sm" variant="subtle">v{{ $imagen->version }}</flux:badge>
                         @if ($imagen->es_principal)
-                            <span class="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-medium text-blue-800 dark:bg-blue-900 dark:text-blue-200">principal</span>
+                            <flux:badge color="blue" size="sm">{{ __('principal') }}</flux:badge>
                         @endif
-                        <span class="font-mono text-xs text-neutral-500">{{ substr($imagen->hash_sha256, 0, 24) }}…</span>
-                        <span class="text-xs text-neutral-500">{{ $imagen->mime }} · {{ number_format($imagen->tamano_bytes / 1024, 1) }} KB · {{ $imagen->origen }}</span>
-                        <a href="{{ route('backoffice.actas.imagen.show', [$acta, $imagen]) }}" target="_blank"
-                           class="ml-auto text-blue-700 hover:underline dark:text-blue-300">Ver</a>
+                        <flux:text class="font-mono text-xs">{{ substr($imagen->hash_sha256, 0, 24) }}…</flux:text>
+                        <flux:text class="text-xs">{{ $imagen->mime }} · {{ number_format($imagen->tamano_bytes / 1024, 1) }} KB · {{ $imagen->origen }}</flux:text>
+                        <flux:link class="ms-auto" :href="route('backoffice.actas.imagen.show', [$acta, $imagen])" target="_blank" icon="eye">
+                            {{ __('Ver') }}
+                        </flux:link>
                     </li>
                 @empty
-                    <li class="text-neutral-500">Sin imágenes registradas.</li>
+                    <li><flux:text>{{ __('Sin imágenes registradas.') }}</flux:text></li>
                 @endforelse
             </ul>
-        </section>
+        </flux:card>
 
         {{-- Capturas --}}
-        <section class="rounded-xl border border-neutral-200 p-5 dark:border-neutral-700">
-            <h2 class="mb-3 font-medium text-neutral-900 dark:text-white">Capturas redundantes (CP-09)</h2>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm">
-                    <thead class="text-xs text-neutral-500">
-                        <tr>
-                            <th class="px-3 py-2">Intento</th>
-                            <th class="px-3 py-2">Capturista</th>
-                            <th class="px-3 py-2">Ciega</th>
-                            <th class="px-3 py-2">Estado</th>
-                            <th class="px-3 py-2">Fecha</th>
-                            @if ($veDatosCaptura)
-                                <th class="px-3 py-2">Datos</th>
-                            @endif
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-neutral-200 dark:divide-neutral-700">
+        <flux:card>
+            <flux:heading size="lg">{{ __('Capturas redundantes (CP-09)') }}</flux:heading>
+
+            <div class="mt-3 overflow-x-auto">
+                <flux:table>
+                    <flux:table.columns>
+                        <flux:table.column>{{ __('Intento') }}</flux:table.column>
+                        <flux:table.column>{{ __('Capturista') }}</flux:table.column>
+                        <flux:table.column>{{ __('Ciega') }}</flux:table.column>
+                        <flux:table.column>{{ __('Estado') }}</flux:table.column>
+                        <flux:table.column>{{ __('Fecha') }}</flux:table.column>
+                        @if ($veDatosCaptura)
+                            <flux:table.column>{{ __('Datos') }}</flux:table.column>
+                        @endif
+                    </flux:table.columns>
+
+                    <flux:table.rows>
                         @forelse ($capturas as $captura)
-                            <tr>
-                                <td class="px-3 py-2 font-medium">{{ $captura->intento }}</td>
-                                <td class="px-3 py-2">{{ $captura->usuario?->username ?? '—' }}</td>
-                                <td class="px-3 py-2">{{ $captura->ciega ? 'sí' : 'no' }}</td>
-                                <td class="px-3 py-2">{{ $captura->estado }}</td>
-                                <td class="px-3 py-2 text-xs text-neutral-500">{{ $captura->fecha_hora?->format('d-m-Y H:i') }}</td>
+                            <flux:table.row :key="$captura->id">
+                                <flux:table.cell class="font-medium">{{ $captura->intento }}</flux:table.cell>
+                                <flux:table.cell>{{ $captura->usuario?->username ?? '—' }}</flux:table.cell>
+                                <flux:table.cell>{{ $captura->ciega ? __('sí') : __('no') }}</flux:table.cell>
+                                <flux:table.cell>{{ $captura->estado }}</flux:table.cell>
+                                <flux:table.cell><flux:text class="text-xs">{{ $captura->fecha_hora?->format('d-m-Y H:i') }}</flux:text></flux:table.cell>
                                 @if ($veDatosCaptura)
-                                    <td class="px-3 py-2 font-mono text-xs">
+                                    <flux:table.cell class="font-mono text-xs">
                                         {{ json_encode($captura->datos, JSON_UNESCAPED_UNICODE) }}
-                                    </td>
+                                    </flux:table.cell>
                                 @endif
-                            </tr>
+                            </flux:table.row>
                         @empty
-                            <tr><td colspan="{{ $veDatosCaptura ? 6 : 5 }}" class="px-3 py-4 text-neutral-500">Sin capturas.</td></tr>
+                            <flux:table.row>
+                                <flux:table.cell colspan="{{ $veDatosCaptura ? 6 : 5 }}">
+                                    <flux:text>{{ __('Sin capturas.') }}</flux:text>
+                                </flux:table.cell>
+                            </flux:table.row>
                         @endforelse
-                    </tbody>
-                </table>
+                    </flux:table.rows>
+                </flux:table>
             </div>
+
             @if (! $veDatosCaptura)
-                <p class="mt-2 text-xs text-neutral-400">Datos de votos enmascarados por ceguedad (PTO): solo verificación/validación/auditoría los consultan.</p>
+                <flux:text class="mt-2 text-xs">
+                    {{ __('Datos de votos enmascarados por ceguedad (PTO): solo verificación/validación/auditoría los consultan.') }}
+                </flux:text>
             @endif
 
             @if ($comparaciones->isNotEmpty())
-                <h3 class="mb-2 mt-4 text-sm font-medium">Comparaciones automáticas</h3>
-                <ul class="space-y-1 text-sm">
+                <flux:heading size="base" class="mt-4">{{ __('Comparaciones automáticas') }}</flux:heading>
+                <ul class="mt-2 space-y-1 text-sm">
                     @foreach ($comparaciones as $comparacion)
-                        <li class="{{ $comparacion->iguales() ? 'text-green-700 dark:text-green-300' : 'text-red-700 dark:text-red-300' }}">
-                            Captura {{ $comparacion->capturaA?->intento }} vs {{ $comparacion->capturaB?->intento }}:
-                            <strong>{{ $comparacion->resultado }}</strong>
+                        <li class="flex flex-wrap items-center gap-2">
+                            <flux:badge :color="$comparacion->iguales() ? 'green' : 'red'" size="sm">
+                                {{ $comparacion->resultado }}
+                            </flux:badge>
+                            <flux:text class="text-sm">
+                                {{ __('Captura') }} {{ $comparacion->capturaA?->intento }} vs {{ $comparacion->capturaB?->intento }}
+                            </flux:text>
                             @if (! $comparacion->iguales() && isset($comparacion->detalles['diferencias']))
-                                <span class="text-xs text-neutral-500">({{ count($comparacion->detalles['diferencias']) }} campo(s) con diferencia)</span>
+                                <flux:text class="text-xs">({{ count($comparacion->detalles['diferencias']) }} {{ __('campo(s) con diferencia') }})</flux:text>
                             @endif
                         </li>
                     @endforeach
                 </ul>
             @endif
-        </section>
+        </flux:card>
 
-        {{-- Cadena de custodia --}}
-        <section class="rounded-xl border border-neutral-200 p-5 dark:border-neutral-700">
-            <h2 class="mb-3 font-medium text-neutral-900 dark:text-white">Cadena de custodia (append-only)</h2>
-            <ol class="space-y-2 text-sm">
-                @forelse ($eventos as $evento)
-                    <li class="flex flex-wrap items-baseline gap-2 border-l-2 border-neutral-300 pl-3 dark:border-neutral-600">
-                        <span class="font-mono text-xs text-neutral-400">{{ $evento->fecha_hora?->format('d-m-Y H:i:s') }}</span>
-                        <span class="rounded bg-neutral-100 px-1.5 py-0.5 text-xs font-medium dark:bg-neutral-700">{{ $evento->evento }}</span>
-                        <span class="text-xs text-neutral-500">{{ $evento->actor_tipo }}{{ $evento->actor_id ? '#'.$evento->actor_id : '' }}</span>
-                        @if (($evento->detalle['motivo'] ?? null))
-                            <span class="text-xs text-neutral-400">{{ $evento->detalle['motivo'] }}</span>
-                        @endif
-                        @if ($evento->hash_evento)
-                            <span class="font-mono text-[10px] text-neutral-300 dark:text-neutral-600">{{ substr($evento->hash_evento, 0, 12) }}…</span>
-                        @endif
-                    </li>
-                @empty
-                    <li class="text-neutral-500">Sin eventos.</li>
-                @endforelse
-            </ol>
-        </section>
+        {{-- Cadena de custodia (timeline Pro) --}}
+        <flux:card>
+            <flux:heading size="lg">{{ __('Cadena de custodia') }}</flux:heading>
+            <flux:text class="text-xs">{{ __('Append-only con hash encadenado (D-06/RD-070)') }}</flux:text>
+
+            <div class="mt-4">
+                <flux:timeline>
+                    @forelse ($eventos as $evento)
+                        <flux:timeline.item status="complete">
+                            <flux:timeline.content>
+                                <div class="flex flex-wrap items-baseline gap-2">
+                                    <flux:text class="font-mono text-xs">{{ $evento->fecha_hora?->format('d-m-Y H:i:s') }}</flux:text>
+                                    <flux:badge size="sm" variant="subtle">{{ $evento->evento }}</flux:badge>
+                                    <flux:text class="text-xs">{{ $evento->actor_tipo }}{{ $evento->actor_id ? '#'.$evento->actor_id : '' }}</flux:text>
+                                    @if (($evento->detalle['motivo'] ?? null))
+                                        <flux:text class="text-xs">{{ $evento->detalle['motivo'] }}</flux:text>
+                                    @endif
+                                    @if ($evento->hash_evento)
+                                        <flux:text class="font-mono text-[10px]">{{ substr($evento->hash_evento, 0, 12) }}…</flux:text>
+                                    @endif
+                                </div>
+                            </flux:timeline.content>
+                        </flux:timeline.item>
+                    @empty
+                        <flux:timeline.item>
+                            <flux:timeline.content>
+                                <flux:text>{{ __('Sin eventos.') }}</flux:text>
+                            </flux:timeline.content>
+                        </flux:timeline.item>
+                    @endforelse
+                </flux:timeline>
+            </div>
+        </flux:card>
 
         {{-- Incidencias --}}
-        <section class="rounded-xl border border-neutral-200 p-5 dark:border-neutral-700">
-            <h2 class="mb-3 font-medium text-neutral-900 dark:text-white">Incidencias</h2>
+        <flux:card>
+            <flux:heading size="lg">{{ __('Incidencias') }}</flux:heading>
 
             @if (auth()->user()->segUsuario?->tienePermiso('actas.consultar'))
-                <form method="POST" action="{{ route('backoffice.incidencias.store') }}" class="mb-4 grid gap-3 sm:grid-cols-3">
+                <form method="POST" action="{{ route('backoffice.incidencias.store') }}" class="mt-3 grid gap-3 sm:grid-cols-3">
                     @csrf
                     <input type="hidden" name="acta_id" value="{{ $acta->id }}">
-                    <div>
-                        <label class="mb-1 block text-xs font-medium text-neutral-500">Tipo</label>
-                        <select name="tipo" required class="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-600 dark:bg-neutral-800">
-                            @foreach (\App\Modules\Actas\Models\Incidencia::TIPOS as $tipo)
-                                <option value="{{ $tipo }}">{{ $tipo }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="sm:col-span-2">
-                        <label class="mb-1 block text-xs font-medium text-neutral-500">Descripción</label>
-                        <input type="text" name="descripcion" required maxlength="2000" class="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-600 dark:bg-neutral-800">
-                    </div>
+                    <flux:select name="tipo" :label="__('Tipo')" required>
+                        @foreach (\App\Modules\Actas\Models\Incidencia::TIPOS as $tipo)
+                            <option value="{{ $tipo }}">{{ $tipo }}</option>
+                        @endforeach
+                    </flux:select>
+                    <flux:input name="descripcion" :label="__('Descripción')" required maxlength="2000" class="sm:col-span-2" />
                     <div class="sm:col-span-3">
-                        <button class="rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-100 dark:border-neutral-600 dark:hover:bg-neutral-800">
-                            Reportar incidencia
-                        </button>
+                        <flux:button type="submit" variant="outline" icon="exclamation-triangle">
+                            {{ __('Reportar incidencia') }}
+                        </flux:button>
                     </div>
                 </form>
             @endif
 
-            <ul class="space-y-2 text-sm">
+            <ul class="mt-4 space-y-2">
                 @forelse ($incidencias as $incidencia)
-                    <li class="rounded-lg border border-neutral-200 px-3 py-2 dark:border-neutral-700">
+                    <li class="rounded-lg border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-700">
                         <div class="flex flex-wrap items-center gap-2">
-                            <span class="rounded bg-neutral-100 px-1.5 py-0.5 text-xs font-medium dark:bg-neutral-700">{{ $incidencia->tipo }}</span>
-                            <span class="text-xs {{ $incidencia->estado === 'resuelta' ? 'text-green-700 dark:text-green-300' : 'text-amber-700 dark:text-amber-300' }}">{{ $incidencia->estado }}</span>
-                            <span class="text-xs text-neutral-400">{{ $incidencia->fecha_reporte?->format('d-m-Y H:i') }}</span>
+                            <flux:badge size="sm" variant="subtle">{{ $incidencia->tipo }}</flux:badge>
+                            <flux:badge :color="$incidencia->estado === 'resuelta' ? 'green' : 'amber'" size="sm">
+                                {{ $incidencia->estado }}
+                            </flux:badge>
+                            <flux:text class="text-xs">{{ $incidencia->fecha_reporte?->format('d-m-Y H:i') }}</flux:text>
                         </div>
                         <p class="mt-1">{{ $incidencia->descripcion }}</p>
                     </li>
                 @empty
-                    <li class="text-neutral-500">Sin incidencias.</li>
+                    <li><flux:text>{{ __('Sin incidencias.') }}</flux:text></li>
                 @endforelse
             </ul>
-        </section>
+        </flux:card>
     </div>
 </x-layouts::app>
