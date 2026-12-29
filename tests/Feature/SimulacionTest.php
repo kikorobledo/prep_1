@@ -10,6 +10,7 @@ use App\Modules\Simulacion\Services\SimulacionService;
 use Database\Seeders\CatalogosMaestrosSeeder;
 use Database\Seeders\RolesPermisosSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Tests\Support\CreaUsuariosOperativos;
@@ -204,5 +205,30 @@ class SimulacionTest extends TestCase
         config(['prep.simulado' => false]);
 
         $this->artisan('simulacion:generar')->assertFailed();
+    }
+
+    public function test_ensayo_general_recorre_el_ciclo_completo(): void
+    {
+        $exit = Artisan::call('prep:ensayo-general', [
+            '--eleccion' => 'GUB',
+            '--municipios' => 2,
+            '--actas-por-municipio' => 3,
+        ]);
+
+        $this->assertSame(0, $exit);
+
+        $salida = Artisan::output();
+        $this->assertStringContainsString('ENSAYO GENERAL: OK', $salida);
+        $this->assertStringContainsString('CONCILIA', $salida);
+
+        // El ensayo deja evidencia: un corte publicado y trazable (RD-003).
+        $this->assertDatabaseCount('pub_cortes_publicacion', 1);
+    }
+
+    public function test_ensayo_general_rechaza_fuera_de_simulado(): void
+    {
+        config(['prep.simulado' => false]);
+
+        $this->artisan('prep:ensayo-general')->assertFailed();
     }
 }

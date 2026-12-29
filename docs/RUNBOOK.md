@@ -144,6 +144,10 @@ php artisan simulacion:cargar --archivo=simulacion/REFERENCIA_GUB_....zip --elec
 - Datos deterministas (RD-003): mismos parámetros ⇒ mismos totales.
 - El paquete de referencia (ZIP con `ACTAS.csv` + `LEEME.txt`) sirve como
   "CSV de referencia" de la conciliación externa.
+- **Ensayo general (Gate 7):** `php artisan prep:ensayo-general --eleccion=GUB`
+  recorre salud → datos → corte → conciliaciones interna/externa → hashes con
+  veredicto por paso (exit 0 = apto). Se ejecuta en la réplica de producción
+  (D-2/D-1); ver `docs/CONGELAMIENTO.md` §4.
 - En el ambiente de desarrollo queda un simulacro marcado `SIM-GUB-*` como
   evidencia; en producción de jornada estos comandos están vedados por rol.
 

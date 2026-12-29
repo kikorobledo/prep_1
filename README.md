@@ -36,6 +36,12 @@ ayuntamientos).
     (`sistema:salud`, dashboard `/backoffice/salud`, `prep:verificar-hashes` con
     detección de corrupción, scheduler de poda/verificación). Runbook operativo:
     `docs/RUNBOOK.md`; informe: `docs/INFORME_PRUEBAS_FASE6.md`.
+  - **Fase 7 completada (pendiente validación Gate 7):** estabilización y
+    preparación de salida — `prep:ensayo-general` (réplica de producción: salud →
+    datos → corte → conciliaciones interna/externa → hashes, con veredicto),
+    `docs/CHECKLIST_GO_NOGO.md` (gate 7), `docs/PLAN_GUARDIA.md` (jornada) y
+    `docs/CONGELAMIENTO.md` (código/datos/configuración + réplica + rollback).
+    Etiqueta de congelación: `gate7-rc1`.
   - Ver `docs/DESVIACIONES_MYSQL.md` para la adaptación del DDL PostgreSQL a MySQL.
 
 El sistema cubre el ciclo completo del PREP: recepción y acopio de actas en CATD,
@@ -343,6 +349,22 @@ El dashboard de jornada vive en `/backoffice/salud` (permiso
 verificada, rotación de tokens e incidentes:
 [`docs/RUNBOOK.md`](docs/RUNBOOK.md). Detalle de pruebas:
 [`docs/INFORME_PRUEBAS_FASE6.md`](docs/INFORME_PRUEBAS_FASE6.md).
+
+### Estabilización y salida a producción (Fase 7 — Gate 7)
+
+Preparación del go/no-go y de la operación de jornada:
+
+```bash
+# Ensayo general sobre la réplica de producción (veredicto por paso, exit 0/1):
+php artisan prep:ensayo-general --eleccion=GUB
+```
+
+Documentos del gate:
+[`docs/CHECKLIST_GO_NOGO.md`](docs/CHECKLIST_GO_NOGO.md) (criterios y firmas),
+[`docs/PLAN_GUARDIA.md`](docs/PLAN_GUARDIA.md) (turnos, escalamiento,
+comunicación) y [`docs/CONGELAMIENTO.md`](docs/CONGELAMIENTO.md) (código,
+datos/catálogos, configuración, réplica y rollback). El código queda
+congelado en la etiqueta `gate7-rc1`.
 
 ## Calidad y pruebas
 

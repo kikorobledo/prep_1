@@ -533,6 +533,27 @@ class SimulacionService
     }
 
     /**
+     * Última referencia (ZIP) generada para la elección en el disk private.
+     */
+    public function ultimaReferencia(string $clave): ?string
+    {
+        $referencias = Storage::disk('private')->files('simulacion');
+
+        $zips = array_values(array_filter(
+            $referencias,
+            fn (string $r): bool => str_contains($r, 'REFERENCIA_'.$clave.'_') && str_ends_with($r, '.zip'),
+        ));
+
+        if ($zips === []) {
+            return null;
+        }
+
+        sort($zips);
+
+        return (string) end($zips);
+    }
+
+    /**
      * Ejecuta un corte de prueba (atajo de simulacro).
      */
     public function ejecutarCortePrueba(Eleccion $eleccion): CortePublicacion

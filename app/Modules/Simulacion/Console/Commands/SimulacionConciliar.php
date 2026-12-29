@@ -6,7 +6,6 @@ use App\Modules\Catalogos\Models\Eleccion;
 use App\Modules\Publicacion\Models\CortePublicacion;
 use App\Modules\Simulacion\Services\SimulacionService;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /**
@@ -42,7 +41,7 @@ class SimulacionConciliar extends Command
         $referencia = (string) $this->option('referencia');
 
         if ($referencia === '') {
-            $referencia = $this->resolverReferencia($clave);
+            $referencia = $this->resolverReferencia($simulacion, $clave);
         }
 
         if ($referencia === '') {
@@ -97,21 +96,8 @@ class SimulacionConciliar extends Command
     /**
      * Última referencia generada para la elección en el disk private.
      */
-    private function resolverReferencia(string $clave): string
+    private function resolverReferencia(SimulacionService $simulacion, string $clave): string
     {
-        $archivos = Storage::disk('private')->files('simulacion');
-
-        $referencias = array_values(array_filter(
-            $archivos,
-            fn (string $r): bool => str_contains($r, 'REFERENCIA_'.$clave.'_') && str_ends_with($r, '.zip'),
-        ));
-
-        sort($referencias);
-
-        if ($referencias === []) {
-            return '';
-        }
-
-        return (string) end($referencias);
+        return $simulacion->ultimaReferencia($clave) ?? '';
     }
 }
