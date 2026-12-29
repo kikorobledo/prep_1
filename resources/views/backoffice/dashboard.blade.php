@@ -85,6 +85,16 @@
                     </p>
                 </a>
             @endif
+
+            @if (auth()->user()->segUsuario?->tienePermiso('operacion.monitoreo'))
+                <a href="{{ route('backoffice.salud') }}"
+                   class="rounded-xl border border-neutral-200 p-5 transition hover:border-neutral-300 dark:border-neutral-700 dark:hover:border-neutral-600">
+                    <h2 class="font-medium text-neutral-900 dark:text-white">Salud del sistema</h2>
+                    <p class="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+                        Dashboard de jornada: BD, inmutabilidad, integridad de hashes y cortes (Fase 6).
+                    </p>
+                </a>
+            @endif
         </div>
 
         @if (auth()->user()?->segUsuario)

@@ -24,3 +24,22 @@ if (config('prep.publicacion.programar_cortes')) {
         ->withoutOverlapping()
         ->onOneServer();
 }
+
+/*
+|--------------------------------------------------------------------------
+| Tareas de Operación (Fase 6, §4.11)
+|--------------------------------------------------------------------------
+|
+| Fuera de jornada, de bajo impacto: poda de tokens Sanctum vencidos
+| (semanal) y verificación muestral de hashes SHA-256 de objetos publicados
+| (mensual; en jornada se recomienda diaria — ver docs/RUNBOOK.md).
+*/
+
+Schedule::command('sanctum:prune-expired --hours=24')
+    ->weeklyOn(1, '04:00')
+    ->withoutOverlapping();
+
+Schedule::command('prep:verificar-hashes --muestra=200')
+    ->monthlyOn(6, '03:00')
+    ->withoutOverlapping()
+    ->onOneServer();

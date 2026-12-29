@@ -23,7 +23,7 @@ documento externo no incluido en el repo).
 | H-07 | Hallazgo de presentación/capa editorial | ✅ Atendido (Fase 4) | Portal público (idítem H-03). *(Descripción exacta: cotejar informe v3.0.)* |
 | H-08 | *(no detallado en el repo — cotejar con informe v3.0)* | ⏳ Pendiente de cotejo | — |
 | H-09 | *(no detallado en el repo — cotejar con informe v3.0)* | ⏳ Pendiente de cotejo | — |
-| H-10 | Seguridad de infraestructura/API/carga no evaluada | 🔧 Baseline Fase 5; cierre con pentest Fase 6 | Fase 5: cabeceras de seguridad (RD-074), rate limiting API/ingesta (RD-073), MFA roles críticos, separación de funciones, tokens de servicio con ability/expiración (RD-056), inmutabilidad por trigger, hashes SHA-256 verificables, errores sin filtración (RD-077), suite `SeguridadTest`. Pentest autorizado y pruebas de carga en ambiente QA: Fase 6 (RD-088). |
+| H-10 | Seguridad de infraestructura/API/carga no evaluada | 🔧 Baseline Fase 5–6; cierre con pentest Fase 6 (externo) | Fase 5: cabeceras de seguridad (RD-074), rate limiting API/ingesta (RD-073), MFA roles críticos, separación de funciones, tokens de servicio con ability/expiración (RD-056), inmutabilidad por trigger, hashes SHA-256 verificables, errores sin filtración (RD-077), suite `SeguridadTest`. Fase 6: monitoreo de salud (`sistema:salud`, `/backoffice/salud`), verificación programada de hashes con detección de corrupción, poda de tokens, runbook operativo (`docs/RUNBOOK.md`). Pentest autorizado y pruebas de carga en ambiente QA: Fase 6 (RD-088) — pendiente externo. |
 
 ## Hallazgos DB (modelo de datos)
 

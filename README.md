@@ -30,6 +30,12 @@ ayuntamientos).
     allowlist de orígenes, hash verificado, idempotente, rate limited), pruebas E2E
     del ciclo completo, baseline de seguridad (ASVS L2 parcial) y script de carga
     k6. Informe: `docs/INFORME_PRUEBAS_FASE5.md`; hallazgos: `docs/HALLAZGOS_ESTADO.md`.
+  - **Fase 6 completada (pendiente validación Gate 6):** simulacros autónomos con
+    datos sintéticos deterministas `[SIMULADO]` (`simulacion:generar/corte/conciliar/cargar`,
+    conciliación externa contra CSV de referencia, CP-07) y operación de jornada
+    (`sistema:salud`, dashboard `/backoffice/salud`, `prep:verificar-hashes` con
+    detección de corrupción, scheduler de poda/verificación). Runbook operativo:
+    `docs/RUNBOOK.md`; informe: `docs/INFORME_PRUEBAS_FASE6.md`.
   - Ver `docs/DESVIACIONES_MYSQL.md` para la adaptación del DDL PostgreSQL a MySQL.
 
 El sistema cubre el ciclo completo del PREP: recepción y acopio de actas en CATD,
@@ -311,6 +317,32 @@ inactivos, cabeceras, rate limit, errores sin filtración), `FlujoEndToEndTest`
 (ejecución pendiente en ambiente QA IEM). Detalle:
 [`docs/INFORME_PRUEBAS_FASE5.md`](docs/INFORME_PRUEBAS_FASE5.md) y estado de
 hallazgos [`docs/HALLAZGOS_ESTADO.md`](docs/HALLAZGOS_ESTADO.md).
+
+### Simulacros y operación (Fase 6 — Gate 6)
+
+Ensayo autónomo del ciclo completo y operación de jornada (módulos
+`Simulacion` y `Operacion`, §4.10/§4.11):
+
+```bash
+# Simulacro con datos sintéticos deterministas [SIMULADO] (RD-059/RD-063):
+php artisan simulacion:generar --eleccion=GUB --municipios=5   # datos + ZIP de referencia
+php artisan simulacion:corte  --eleccion=GUB                   # corte + conciliación interna
+php artisan simulacion:conciliar --eleccion=GUB                # conciliación externa (CP-07)
+php artisan simulacion:cargar --archivo=simulacion/REFERENCIA_GUB_….zip --eleccion=GUB
+
+# Operación: salud, integridad y tokens.
+php artisan sistema:salud              # 0 ok / 1 degradado / 2 crítico (--json)
+php artisan prep:verificar-hashes --muestra=200
+php artisan sanctum:prune-expired
+```
+
+Todo método de escritura de simulación exige `PREP_SIMULADO=true` y marca los
+datos con `[SIMULADO]` visible (nombres, observaciones, LEEME, columna CSV).
+El dashboard de jornada vive en `/backoffice/salud` (permiso
+`operacion.monitoreo`). Procedimientos de jornada, respaldo + restauración
+verificada, rotación de tokens e incidentes:
+[`docs/RUNBOOK.md`](docs/RUNBOOK.md). Detalle de pruebas:
+[`docs/INFORME_PRUEBAS_FASE6.md`](docs/INFORME_PRUEBAS_FASE6.md).
 
 ## Calidad y pruebas
 

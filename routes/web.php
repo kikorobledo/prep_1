@@ -9,6 +9,7 @@ use App\Modules\Backoffice\Http\Controllers\CotejoController;
 use App\Modules\Backoffice\Http\Controllers\ImagenController;
 use App\Modules\Backoffice\Http\Controllers\IncidenciaController;
 use App\Modules\Backoffice\Http\Controllers\PublicacionController;
+use App\Modules\Backoffice\Http\Controllers\SaludController;
 use App\Modules\Backoffice\Http\Controllers\ValidacionController;
 use App\Modules\Portal\Http\Controllers\ActasPortalController;
 use App\Modules\Portal\Http\Controllers\CortesPortalController;
@@ -81,6 +82,9 @@ Route::middleware(['auth', 'verified', 'mfa'])
         Route::post('publicacion', [PublicacionController::class, 'generar'])->name('publicacion.generar');
         Route::post('publicacion/conciliar/{corte}', [PublicacionController::class, 'conciliar'])->name('publicacion.conciliar');
         Route::get('publicacion/archivos/{archivo}', [PublicacionController::class, 'descargar'])->name('publicacion.descargar');
+
+        // Salud del sistema — dashboard de jornada (Fase 6, §4.11).
+        Route::get('salud', SaludController::class)->name('salud');
     });
 
 require __DIR__.'/settings.php';
