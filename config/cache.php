@@ -1,5 +1,15 @@
 <?php
 
+use App\Modules\Catalogos\Models\DistritoLocal;
+use App\Modules\Catalogos\Models\Eleccion;
+use App\Modules\Catalogos\Models\Municipio;
+use App\Modules\Catalogos\Models\OpcionVoto;
+use App\Modules\Publicacion\Models\CortePublicacion;
+use App\Modules\Publicacion\Models\ResultadoAgregado;
+use App\Modules\Publicacion\Models\ResumenCorte;
+use Carbon\Carbon;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 return [
@@ -129,8 +139,30 @@ return [
     | storage. By default, no PHP classes will be unserialized from your
     | cache to prevent gadget chain attacks if your APP_KEY is leaked.
     |
+    | PREP: se autorizan SOLO las clases de datos que cachean PortalService
+    | (elecciones, cortes, resúmenes, agregados con sus catálogos de
+    | referencia) y el controlador de la API pública v1, más colecciones y
+    | fechas. Sin esta lista, el store `database`/`redis` devuelve
+    | __PHP_Incomplete_Class en cada ACIERTO de caché (500 en portal/API a
+    | partir de la segunda petición). Los modelos son meros portadores de
+    | datos (sin __destruct/__wakeup peligrosos): la whitelist conserva la
+    | protección anti gadget-chain frente a clases arbitrarias.
+    |
     */
 
-    'serializable_classes' => false,
+    'serializable_classes' => [
+        Collection::class,
+        Illuminate\Database\Eloquent\Collection::class,
+        Illuminate\Support\Carbon::class,
+        Carbon::class,
+        CarbonImmutable::class,
+        Eleccion::class,
+        Municipio::class,
+        DistritoLocal::class,
+        OpcionVoto::class,
+        CortePublicacion::class,
+        ResumenCorte::class,
+        ResultadoAgregado::class,
+    ],
 
 ];

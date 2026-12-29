@@ -443,6 +443,13 @@ pruebas, SAST (CodeQL), escaneo de dependencias, secret scanning y análisis est
 - **Datos reales solo en infraestructura IEM** (producción); los entornos de
   desarrollo del tercero usan exclusivamente datos sintéticos (RD-059/060).
 - Todo dato publicado lleva hash SHA-256 verificable; bitácoras append-only.
+- **Caché con whitelist de clases** (`config/cache.php → serializable_classes`):
+  el default seguro de Laravel 13 desactiva la deserialización de clases
+  (anti gadget-chain si se filtra `APP_KEY`); se autorizan explícitamente solo
+  los modelos de datos que cachean el portal y la API v1 (más colecciones y
+  fechas). Sin esto, el store `database`/`redis` devuelve
+  `__PHP_Incomplete_Class` en cada acierto de caché. Regresión cubierta por
+  `CacheSerializationTest`.
 - Control de versiones: **Git Flow clásico** (`main`, `develop`, `feature/*`,
   `release/*`, `hotfix/*`), ramas protegidas y commits/tags firmados (RD-019…028).
 
