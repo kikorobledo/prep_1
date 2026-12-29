@@ -4,17 +4,20 @@ namespace App\Modules\Publicacion\Services;
 
 use App\Modules\Actas\Models\Acta;
 use App\Modules\Actas\Services\ActaStateMachine;
+use App\Modules\Auditoria\Models\Auditoria;
 use App\Modules\Auditoria\Services\CustodiaService;
 use App\Modules\Auditoria\Services\RegistroAuditoriaService;
 use App\Modules\Catalogos\Models\ActaEsperada;
 use App\Modules\Catalogos\Models\Casilla;
 use App\Modules\Catalogos\Models\Eleccion;
 use App\Modules\Identidad\Models\Usuario;
+use App\Modules\Publicacion\Models\ArchivoPublicado;
 use App\Modules\Publicacion\Models\CortePublicacion;
 use App\Modules\Publicacion\Models\ResumenCorte;
 use App\Modules\Publicacion\Support\Porcentajes;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /**
@@ -63,6 +66,8 @@ class PublicacionService
      */
     public function ejecutarCorte(Eleccion $eleccion, ?Usuario $actor = null): CortePublicacion
     {
+        $this->exigirPublicacionAbierta($eleccion);
+
         return DB::transaction(function () use ($eleccion, $actor): CortePublicacion {
             $corte = CortePublicacion::query()->create([
                 'election_id' => $eleccion->id,
@@ -131,6 +136,120 @@ class PublicacionService
 
             return $corte->fresh();
         });
+    }
+
+    /**
+     * Cierre formal de la publicación de una elección (Fase 8).
+     *
+     * - El corte final debe estar `publicado`;
+     * - verifica los objetos del paquete (SHA-256, RD-070);
+     * - marca `cerrado` los cortes `publicado` anteriores (historial de
+     *   versiones); el corte final queda `publicado` (portal/API lo siguen
+     *   sirviendo como resultado definitivo);
+     * - registra `publicacion.cierre` en auditoría (append-only, RD-006).
+     *
+     * Tras el cierre, ejecutarCorte() rechaza cortes nuevos para la elección
+     * (guard `exigirPublicacionAbierta`, consulta la auditoría). Reabrir
+     * exige acuerdo del Consejo General y queda fuera del sistema.
+     *
+     * @return array{eleccion: string, corte_final: int, etiqueta: string, cortes_cerrados: list<int>, archivos_verificados: int}
+     */
+    public function cerrarPublicacion(Eleccion $eleccion, ?Usuario $actor = null): array
+    {
+        return DB::transaction(function () use ($eleccion, $actor): array {
+            $final = CortePublicacion::query()
+                ->where('election_id', $eleccion->id)
+                ->where('estado', CortePublicacion::ESTADO_PUBLICADO)
+                ->orderByDesc('numero_corte')
+                ->first();
+
+            if ($final === null) {
+                throw new RuntimeException("La elección {$eleccion->clave} no tiene cortes publicados que cerrar.");
+            }
+
+            // Integridad del paquete final al cierre (RD-070).
+            $archivos = ArchivoPublicado::query()->where('corte_id', $final->id)->get();
+            $disco = Storage::disk((string) config('prep.publicacion.disk', 'private'));
+
+            foreach ($archivos as $archivo) {
+                if (! $disco->exists($archivo->ruta)) {
+                    throw new RuntimeException("Objeto del paquete ausente al cierre: {$archivo->ruta}");
+                }
+
+                $contenido = $disco->get($archivo->ruta);
+
+                if ($contenido === null || hash('sha256', $contenido) !== $archivo->hash_sha256) {
+                    throw new RuntimeException("Hash inconsistente al cierre: {$archivo->ruta}");
+                }
+            }
+
+            $cerrados = [];
+
+            foreach (CortePublicacion::query()
+                ->where('election_id', $eleccion->id)
+                ->where('estado', CortePublicacion::ESTADO_PUBLICADO)
+                ->where('id', '!=', $final->id)
+                ->pluck('id') as $id) {
+                $cerrados[] = (int) $id;
+            }
+
+            if ($cerrados !== []) {
+                CortePublicacion::query()
+                    ->where('election_id', $eleccion->id)
+                    ->whereIn('id', $cerrados)
+                    ->update(['estado' => CortePublicacion::ESTADO_CERRADO]);
+            }
+
+            $this->auditoria->registrar(
+                'publicacion.cierre',
+                'pub_cortes_publicacion',
+                $final->id,
+                null,
+                [
+                    'eleccion' => $eleccion->clave,
+                    'corte_final' => $final->id,
+                    'etiqueta' => $final->etiqueta,
+                    'cortes_cerrados' => $cerrados,
+                    'archivos_verificados' => $archivos->count(),
+                ],
+                $actor,
+            );
+
+            return [
+                'eleccion' => $eleccion->clave,
+                'corte_final' => $final->id,
+                'etiqueta' => $final->etiqueta,
+                'cortes_cerrados' => $cerrados,
+                'archivos_verificados' => $archivos->count(),
+            ];
+        });
+    }
+
+    /**
+     * ¿La publicación de la elección está formalmente cerrada? (Fase 8).
+     */
+    public function estaCerrada(Eleccion $eleccion): bool
+    {
+        return Auditoria::query()
+            ->where('accion', 'publicacion.cierre')
+            ->where('datos_despues->eleccion', $eleccion->clave)
+            ->exists();
+    }
+
+    /**
+     * Guard tras el cierre formal (Fase 8): no se generan cortes nuevos si
+     * existe `publicacion.cierre` registrado para la elección (auditoría,
+     * RD-006). La reapertura exige acuerdo del Consejo General y queda fuera
+     * del sistema (RUNBOOK §3.3).
+     */
+    private function exigirPublicacionAbierta(Eleccion $eleccion): void
+    {
+        if ($this->estaCerrada($eleccion)) {
+            throw new RuntimeException(
+                "Publicación de {$eleccion->clave} formalmente CERRADA: no se generan cortes nuevos (Fase 8). "
+                .'La reapertura requiere acuerdo del Consejo General y registro fuera del sistema.',
+            );
+        }
     }
 
     /**

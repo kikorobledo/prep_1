@@ -71,13 +71,26 @@ monitoreo institucional); fuera de jornada, diaria.
 - Ingesta de imágenes: vigilar rate limiting (RD-073) y errores 401/403
   (token revocado/expirado → reemitir, sección 6).
 
-### 3.3 Cierre
+### 3.3 Cierre de publicación (Fase 8)
 
-1. Último corte conciliado (`prep:conciliar` ✓).
-2. Paquetes 18.5 descargados y hashes cotejados con `X-Archivo-Hash`.
-3. `PREP_PROGRAMAR_CORTES=false` (deshabilita scheduler de cortes).
-4. Podar tokens: `php artisan sanctum:prune-expired --hours=24`.
-5. Respaldo post-jornada + resguardo de evidencia (RD-003).
+1. Último corte conciliado: `php artisan prep:conciliar` ✓.
+2. **Cierre formal:** `php artisan prep:cierre --eleccion=GUB` — exige
+   conciliación interna del corte final (CP-07), verifica los hashes del
+   paquete (RD-070), marca `cerrado` el historial de versiones, conserva el
+   corte final `publicado` (portal/API lo siguen sirviendo como resultado
+   definitivo) y registra `publicacion.cierre` en auditoría (RD-006). Tras el
+   cierre, `prep:corte` rechaza cortes nuevos para esa elección (guard sobre
+   auditoría); reabrir exige acuerdo del Consejo General y queda fuera del
+   sistema.
+3. **Pre-informe de jornada** (insumo del post-mortem de Fase 8):
+   `php artisan prep:informe-jornada --guardar` — cortes y estado de
+   publicación, actas por tratamiento, resumen del corte final, imágenes,
+   incidencias e integridad global de hashes; se guarda en
+   `storage/app/private/informes/` (evidencia RD-003).
+4. Paquetes 18.5 descargados y hashes cotejados con `X-Archivo-Hash`.
+5. `PREP_PROGRAMAR_CORTES=false` (deshabilita scheduler de cortes).
+6. Podar tokens: `php artisan sanctum:prune-expired --hours=24`.
+7. Respaldo post-jornada + resguardo de evidencia (RD-003).
 
 ## 4. Tareas programadas (scheduler)
 

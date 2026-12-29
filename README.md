@@ -42,6 +42,12 @@ ayuntamientos).
     `docs/CHECKLIST_GO_NOGO.md` (gate 7), `docs/PLAN_GUARDIA.md` (jornada) y
     `docs/CONGELAMIENTO.md` (código/datos/configuración + réplica + rollback).
     Etiqueta de congelación: `gate7-rc1`.
+  - **Fase 8 completada en repo (ejecución real: jornada 6-jun):** cierre
+    formal de publicación (`prep:cierre`: conciliación previa + hashes del
+    paquete + historial `cerrado` + auditoría `publicacion.cierre` + guard de
+    no-nuevos-cortes) y pre-informe de jornada (`prep:informe-jornada`,
+    insumo del post-mortem). Centro de monitoreo y cortes: Fases 6–7.
+    Pendientes externos: jornada real, post-mortem final, UAT/pentest IEM.
   - Ver `docs/DESVIACIONES_MYSQL.md` para la adaptación del DDL PostgreSQL a MySQL.
 
 El sistema cubre el ciclo completo del PREP: recepción y acopio de actas en CATD,
@@ -365,6 +371,21 @@ Documentos del gate:
 comunicación) y [`docs/CONGELAMIENTO.md`](docs/CONGELAMIENTO.md) (código,
 datos/catálogos, configuración, réplica y rollback). El código queda
 congelado en la etiqueta `gate7-rc1`.
+
+### Cierre de publicación y post-mortem (Fase 8)
+
+```bash
+# Cierre formal (exige conciliación + hashes del paquete; archiva el
+# historial como `cerrado`; audita publicacion.cierre):
+php artisan prep:cierre --eleccion=GUB
+
+# Pre-informe de jornada (métricas operativas; insumo del post-mortem):
+php artisan prep:informe-jornada --guardar
+```
+
+Tras el cierre, `prep:corte` rechaza cortes nuevos para la elección (guard
+sobre auditoría); la reapertura requiere acuerdo del Consejo General y queda
+fuera del sistema. Procedimiento completo: `docs/RUNBOOK.md` §3.3.
 
 ## Calidad y pruebas
 
